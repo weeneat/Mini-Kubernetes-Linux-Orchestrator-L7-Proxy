@@ -11,3 +11,11 @@
   system call, explain choices and failure cases, and ask a reasoning question.
   Save each walkthrough as a new numbered Markdown file under explanations/
   and identify the commit it describes so the user can revisit that version.
+- When the user's entire message is `perf`, analyze the current project code.
+  Record the revision, any relevant uncommitted changes, and Python version.
+  Show actual bytecode from Python's `dis` module alongside the source it
+  represents. Trace a concrete input and explain which operations repeat.
+  Discuss CPU work, memory growth, and time spent in system calls or waiting
+  for I/O. Where feasible, measure a representative workload and report the
+  command, workload, and timings. Label inferred costs separately from measurements.
+  Save each analysis as a numbered walkthrough under `explanations/`.
