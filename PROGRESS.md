@@ -187,3 +187,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - The Python routing check in the report moved only the 3,797 of 10,000 keys on the removed port. Least-connections chose the idle worker. One sticky selection plus release averaged 2.65 µs.
 - [Walkthrough](explanations/023-explain-routing.md) and [measurements](explanations/023-perf-routing.md).
 - Next, use the new policies in the live listener.
+
+## 024 — Use selectable routing policies in the live proxy
+
+- `python3 -m unittest -v test_cluster test_proxy test_framing` passed six tests. The default route handled 900 measured GETs at 967 requests/s with zero failures.
+- [Walkthrough](explanations/024-explain-policies.md) and [measurements](explanations/024-perf-policies.md).
+- Next, bound per-client admission and isolate repeatedly failing backends.

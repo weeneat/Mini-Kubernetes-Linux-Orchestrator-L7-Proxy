@@ -4,7 +4,7 @@ import json
 import sqlite3
 import time
 from contextlib import closing
-from itertools import cycle
+from minikube_py.proxy.routing import Routes
 
 from minikube_py.proxy.server import listen
 
@@ -21,19 +21,11 @@ def ready(path, name):
 
 
 async def serve(args):
-    ports = []
-    sequence = cycle(ports)
-
-    def choose():
-        return next(sequence, None)
-
-    async with await listen(choose, args.port) as server:
+    routes = Routes(args.policy)
+    async with await listen(routes, args.port) as server:
         print(server.sockets[0].getsockname()[1], flush=True)
         while True:
-            current = await asyncio.to_thread(ready, args.db, args.service)
-            if current != ports:
-                ports = current
-                sequence = cycle(ports)
+            routes.update(await asyncio.to_thread(ready, args.db, args.service))
             await asyncio.sleep(0.1)
 
 
@@ -41,6 +33,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("service")
     parser.add_argument("--db", default="cluster.db")
+    parser.add_argument("--policy", choices=["round", "sticky", "least"], default="round")
     parser.add_argument("--port", type=int, default=8080)
     try:
         asyncio.run(serve(parser.parse_args()))

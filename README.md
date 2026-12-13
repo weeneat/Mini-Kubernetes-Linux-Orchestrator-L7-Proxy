@@ -104,3 +104,7 @@ Run `python3 -m unittest -v` for the suite. The scale test uses a temporary
 database and ephemeral ports. CLI output includes `desired`, the most recent
 `inventory` and its Unix timestamp `updated`. A null inventory means no
 report yet. An empty list means the last report contained no slots.
+
+Append `--policy round` (default), `--policy least` or `--policy sticky`
+to the proxy command. Sticky routing uses the `X-Session` header, with
+round robin when the header is missing.

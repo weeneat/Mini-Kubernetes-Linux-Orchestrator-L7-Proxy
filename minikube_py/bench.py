@@ -4,15 +4,16 @@ import selectors
 import sys
 import time
 from contextlib import ExitStack
-from itertools import cycle
+from minikube_py.proxy.routing import Routes
 
 from minikube_py.agent.process import spawn, stop
 from minikube_py.proxy.server import listen
 
 
 async def exercise(workers):
-    choose = cycle(workers.values()).__next__
-    async with await listen(choose, timeout=10) as server:
+    routes = Routes()
+    routes.update(list(workers.values()))
+    async with await listen(routes, timeout=10) as server:
         address = server.sockets[0].getsockname()
         _, slow = await asyncio.open_connection(*address)
         try:

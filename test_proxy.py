@@ -1,10 +1,11 @@
 import asyncio
 import unittest
 from minikube_py.proxy.server import listen
+from minikube_py.proxy.routing import Routes
 
 class ProxyTest(unittest.IsolatedAsyncioTestCase):
     async def test_unavailable(self):
-        async with await listen(lambda: None) as server:
+        async with await listen(Routes()) as server:
             reader, writer = await asyncio.open_connection(*server.sockets[0].getsockname())
             writer.write(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
             self.assertTrue((await asyncio.wait_for(reader.read(), 1)).startswith(b"HTTP/1.1 503"))
@@ -17,8 +18,26 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
             writer.write(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n3\r\n" + body + b"\r\n0\r\n\r\n")
             writer.close()
         async with await asyncio.start_server(echo, "127.0.0.1", 0) as backend:
-            async with await listen(lambda: backend.sockets[0].getsockname()[1]) as proxy:
+            routes = Routes("least")
+            routes.update([backend.sockets[0].getsockname()[1]])
+            async with await listen(routes) as proxy:
                 reader, writer = await asyncio.open_connection(*proxy.sockets[0].getsockname())
                 writer.write(b"POST / HTTP/1.1\r\nHost: local\r\nContent-Length: 3\r\n\r\nabc")
                 self.assertTrue((await asyncio.wait_for(reader.read(), 2)).endswith(b"3\r\nabc\r\n0\r\n\r\n"))
                 writer.close()
+                self.assertFalse(routes.active)
+
+    def test_sticky_removal(self):
+        routes = Routes("sticky")
+        def assignments(ports):
+            routes.update(ports)
+            chosen = []
+            for i in range(1000):
+                port = routes.choose({b"x-session": str(i).encode()})
+                chosen.append(port)
+                routes.finish(port)
+            return chosen
+        before = assignments([8001, 8002, 8003])
+        after = assignments([8001, 8003])
+        self.assertEqual(set(before), {8001, 8002, 8003})
+        self.assertTrue(all(a == 8002 or a == b for a, b in zip(before, after)))
