@@ -21,6 +21,11 @@ Keep those results separate from planned rollouts and controller failover.
 
 ## Evidence by feature
 
+- Automated an unprivileged namespace check on a temporary Linux VM. Four
+  boots passed and five synthetic failure transcripts were rejected
+  ([047](explanations/047-perf-guest.md)). The résumé keeps the worker
+  result because the VM timing measures test infrastructure.
+
 - Fixed SIGTERM exit reporting from 241 to 143. Verified the worker ran as
   PID 2 with parent PID 1 in separate user, IPC, UTS and PID namespaces.
   The host denied user mapping. [046](explanations/046-perf-namespace-worker.md)
@@ -367,3 +372,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_namespace` passed both host tests. In a disposable Linux guest, all 10 calls to `WorkerIsolation("test_worker").test_worker()` verified four new namespace IDs, HTTP 200 from PID 2 and exit 143. The original launcher reported 241.
 - [Walkthrough](explanations/046-explain-namespace-worker.md) and [measurements](explanations/046-perf-namespace-worker.md).
 - Next, make the disposable guest check reproducible without changing host policy.
+
+## 047 — Reproduce namespace verification in a disposable Linux guest
+
+- `python3 tools/namespace_vm.py "$KERNEL"` passed in four fresh VMs. Three timed invocations averaged 27.430 s including boot and cleanup. The exit check rejected five synthetic failure cases.
+- [Walkthrough](explanations/047-explain-guest.md) and [measurements](explanations/047-perf-guest.md).
+- Next, exercise a worker with both a delegated cgroup and all four namespaces.

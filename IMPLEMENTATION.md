@@ -438,7 +438,18 @@ exposed a bug that the earlier normal-exit check missed. Exiting with
 its number, keeping ordinary exit values intact. All ten cycles passed.
 Emulated startup times cannot predict native worker throughput.
 
-[Walkthrough](explanations/046-explain-namespace-worker.md) · [Performance](explanations/046-perf-namespace-worker.md)
+[Walkthrough for `8bd1150`](explanations/046-explain-namespace-worker.md) · [Performance](explanations/046-perf-namespace-worker.md)
+
+### 047 · Make the guest check repeatable
+
+Changing host policy would have affected other applications. A temporary
+initramfs instead gives QEMU just the runtime, dependencies and selected
+sources. The guest drops privileges before it imports the application.
+QEMU can return zero after a failed test, so the runner also reads the
+unittest summary and the exit code from the serial console. All four boots
+passed. Three timed runs averaged 27.43 seconds from setup through cleanup.
+
+[Walkthrough](explanations/047-explain-guest.md) · [Performance](explanations/047-perf-guest.md)
 
 ## What to inspect when something fails
 

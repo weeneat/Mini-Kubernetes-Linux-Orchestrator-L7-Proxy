@@ -80,6 +80,36 @@ forwarding. This optional test fails on a denied mapping. The development
 host denied writing `/proc/self/setgroups`. The [worker test](explanations/046-perf-namespace-worker.md)
 passed as an ordinary user in a Linux guest. Host cgroups were tested separately.
 
+### Reproduce the namespace check in a guest
+
+On a Debian-style x86-64 Linux system with a trusted, readable kernel, set
+`KERNEL` to its path. From this checkout run the following as an ordinary user.
+
+```sh
+python3 tools/namespace_vm.py "$KERNEL"
+```
+
+The optional runner needs `qemu-system-x86_64`, a static `/bin/busybox`,
+GNU cp, find and cpio, ldd, and system Python at `/usr/bin/python3` with
+its library under `/usr/lib/python3.X`. Use a kernel with initramfs,
+serial console, loopback and user namespaces built in. If the kernel in
+`/boot` is restricted, one way to obtain a readable copy on Ubuntu is to
+download the matching distribution package into a temporary directory.
+
+```sh
+scratch=$(mktemp -d)
+(cd "$scratch" && apt-get download "linux-image-$(uname -r)" && dpkg-deb -x ./*.deb extracted)
+KERNEL="$scratch/extracted/boot/vmlinuz-$(uname -r)"
+python3 tools/namespace_vm.py "$KERNEL"
+```
+
+The package must still be available. No installation is needed. The
+runner builds a temporary RAM filesystem and boots with two emulated CPUs,
+512 MiB, no host disk and no network adapter. Look for UID and GID 1000,
+one passing test and `GUEST EXIT 0`. Slow emulation can exceed the worker's
+15-second startup deadline or the 120-second VM timeout. See the
+[runner walkthrough](explanations/047-explain-guest.md) for details.
+
 ## Record desired state
 
 ```sh
