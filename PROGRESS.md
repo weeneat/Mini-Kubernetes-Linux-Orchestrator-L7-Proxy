@@ -125,3 +125,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - Ten local child checks recovered port 43000, retained the last 65,536 of 200,000 stderr bytes and reaped exit code zero. A 4 KiB in-memory drain averaged 1.04 µs.
 - [Walkthrough](explanations/014-explain-replica.md) and [measurements](explanations/014-perf-replica.md).
 - Next, separate HTTP readiness from liveness and schedule restart delays.
+
+## 015 — Separate readiness from restart decisions
+
+- `python3 -m unittest -v test_health` passed all seven delay checks. Simulated HTTP 200, 503 and three timeouts produced ready, unready and replace respectively. Computing a capped retry averaged 390 ns.
+- [Walkthrough](explanations/015-explain-health.md) and [measurements](explanations/015-perf-health.md).
+- Next, reconcile actual child slots with the placement plan.
