@@ -1,7 +1,6 @@
 from time import monotonic
-from collections import deque, defaultdict
+from collections import Counter, defaultdict, deque
 from bisect import bisect_left
-from collections import Counter
 from hashlib import blake2b
 from minikube_py.proxy.limits import Buckets
 
@@ -41,27 +40,23 @@ class Routes:
                                for port in ports for i in range(100))
 
     def choose(self, headers):
-        if not self.ports:
+        now = monotonic()
+        eligible = [p for p in self.ports if p not in self.retry
+                    or (now >= self.retry[p] and not self.active[p])]
+        if not eligible:
             return None
-        start = self.turn % len(self.ports)
+        start = self.turn % len(eligible)
         self.turn += 1
-        port = self.ports[start]
+        port = eligible[start]
         if self.policy == "least":
-            order = self.ports[start:] + self.ports[:start]
+            order = eligible[start:] + eligible[:start]
             port = min(order, key=self.active.__getitem__)
         if self.policy == "sticky" and b"x-session" in headers:
             index = bisect_left(self.ring, (digest(headers[b"x-session"]),))
+            allowed = set(eligible)
+            while self.ring[index % len(self.ring)][1] not in allowed:
+                index += 1
             port = self.ring[index % len(self.ring)][1]
-        now = monotonic()
-        for candidate in [port, *self.ports]:
-            if candidate not in self.retry:
-                port = candidate
-                break
-            if now >= self.retry[candidate] and not self.active[candidate]:
-                port = candidate
-                break
-        else:
-            return None
         self.active[port] += 1
         return port
 

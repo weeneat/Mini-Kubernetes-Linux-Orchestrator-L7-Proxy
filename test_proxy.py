@@ -86,3 +86,20 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
                     writer.close()
                 routes.update([])
         self.assertIs(peers[0], peers[1])
+
+    def test_eligible_least(self):
+        routes = Routes("least")
+        routes.update([8001, 8002, 8003])
+        routes.active.update({8001: 10, 8002: 1})
+        routes.retry[8003] = float("inf")
+        self.assertEqual(routes.choose({}), 8002)
+
+    def test_sticky_fallback(self):
+        opened = Routes("sticky")
+        removed = Routes("sticky")
+        opened.update([8001, 8002, 8003])
+        opened.retry[8003] = float("inf")
+        removed.update([8001, 8002])
+        for i in range(100):
+            key = {b"x-session": str(i).encode()}
+            self.assertEqual(opened.choose(key), removed.choose(key))

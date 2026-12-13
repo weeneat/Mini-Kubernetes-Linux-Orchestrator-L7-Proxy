@@ -287,3 +287,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - The repeated cluster command passed nine checks. Five abrupt crashes caused 23 failed GETs in 5,843 attempts. Four timed replacements averaged 1.291 s and preserved both healthy PIDs. Three 512 MiB requests remained pending.
 - [Walkthrough](explanations/038-explain-crash.md) and [measurements](explanations/038-perf-crash.md).
 - Next, exclude open circuits before comparing backend load.
+
+## 039 — Apply routing policies only to eligible backends
+
+- `python3 -m unittest test_proxy.ProxyTest.test_eligible_least test_proxy.ProxyTest.test_sticky_fallback test_proxy.ProxyTest.test_half_open` passed three cases. Both new tests failed before the change. A three-port least selection and finish took 2.13 µs on average.
+- [Walkthrough](explanations/039-explain-eligibility.md) and [measurements](explanations/039-perf-eligibility.md).
+- Next, bound the effect of slow readiness probes on healthy workers.
