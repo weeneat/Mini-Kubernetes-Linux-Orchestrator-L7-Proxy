@@ -219,3 +219,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_proxy test_drain` passed eight checks. A three-port SQLite acknowledgement averaged 262 µs.
 - [Walkthrough](explanations/028-explain-drain.md) and [measurements](explanations/028-perf-drain.md).
 - Next, surge one worker and promote it only after readiness.
+
+## 029 — Promote a single ready replacement before draining the old worker
+
+- `python3 -m unittest -v test_cluster test_drain` passed three tests. A count change preserved the worker and a version change created one candidate. Checking three existing slots averaged 2.02 µs.
+- [Walkthrough](explanations/029-explain-surge.md) and [measurements](explanations/029-perf-surge.md).
+- Next, exercise the full three-replica rollout under HTTP load.

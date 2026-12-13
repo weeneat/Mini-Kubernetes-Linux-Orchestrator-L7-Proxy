@@ -11,6 +11,8 @@ class Agent:
         self.workers = {}
         self.health = {}
         self.retiring = {}
+        self.candidate = None
+        self.roll_health = Health()
 
     def launch(self, spec, bucket):
         group = None
@@ -43,6 +45,35 @@ class Agent:
             record = self.health.setdefault(key, Health())
             if time.monotonic() >= record.retry_at:
                 self.workers[key] = self.launch(services[key[0]], plan[key])
+
+        self.roll(services, plan)
+
+    def roll(self, services, plan):
+        if self.candidate:
+            key, new = self.candidate
+            if new.poll() is not None:
+                self.roll_health.crashed()
+            elif key not in self.workers or new.spec != services[key[0]]:
+                new.terminate()
+            elif self.roll_health.check(new) or time.monotonic() - new.started > 15:
+                new.terminate()
+                self.roll_health.crashed()
+            elif new.ready:
+                self.retire(key[0], self.workers[key])
+                self.workers[key] = new
+                self.health[key] = Health()
+                self.roll_health = Health()
+            else:
+                return
+            self.candidate = None
+        if self.retiring or time.monotonic() < self.roll_health.retry_at:
+            return
+        for key, current in self.workers.items():
+            spec = services[key[0]]
+            current.bucket = plan[key]
+            if current.spec != dict(spec, replicas=current.spec["replicas"]):
+                self.candidate = key, self.launch(spec, plan[key])
+                return
 
     def retire(self, name, worker):
         self.retiring[worker.pid] = (name, worker, time.monotonic())
