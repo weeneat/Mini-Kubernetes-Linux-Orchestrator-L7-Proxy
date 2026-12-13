@@ -273,3 +273,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m minikube_py.isolation.launch /usr/bin/true` requires a host permitting user maps. EACCES prevented the real exec. With only namespace entry mocked, 90 timed supervisor cycles averaged 3.50 ms. Three additional cycles left the descriptor count unchanged.
 - [Walkthrough](explanations/036-explain-namespace-launch.md) and [measurements](explanations/036-perf-namespace-launch.md).
 - Next, fail startup explicitly when namespace permissions are unavailable and retain an exit regression test.
+
+## 037 — Check namespace access before starting the agent
+
+- `python3 -m unittest -v test_namespace` passed two regressions. On this host `python3 -m minikube_py.agent.run --namespaces` rejected startup before creating the database. The isolated parent-return check averaged 110.07 ms.
+- [Walkthrough](explanations/037-explain-preflight.md) and [measurements](explanations/037-perf-preflight.md).
+- Next, measure an abrupt worker crash while sending requests and check capacity overflow.

@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import argparse
 import fcntl
 import json
@@ -30,6 +32,10 @@ def main():
     parser.add_argument("--controlled", action="store_true")
     parser.add_argument("--namespaces", action="store_true")
     args = parser.parse_args()
+    if args.namespaces:
+        probe = subprocess.run([sys.executable, "-m", "minikube_py.isolation.namespaces"])
+        if probe.returncode:
+            parser.error("namespace setup failed before worker startup")
     with open(args.db + ".lock", "a") as lock, closing(connect(args.db)) as db:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         initialize(db)
