@@ -1,0 +1,50 @@
+import argparse
+import json
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+from minikube_py.controlplane.spec import validate
+
+
+def connect(path):
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE IF NOT EXISTS services(name TEXT PRIMARY KEY, spec TEXT NOT NULL)")
+    return db
+
+def specs(db):
+    return {name: json.loads(data) for name, data in db.execute("SELECT name,spec FROM services")}
+
+def update(db, args):
+    if args.action == "apply":
+        spec = validate(json.loads(args.file.read_text()))
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        if args.action == "scale":
+            spec = specs(db)[args.name]
+            spec["replicas"] = args.count
+            validate(spec)
+        db.execute("INSERT OR REPLACE INTO services VALUES (?,?)", (spec["name"], json.dumps(spec)))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--db", default="cluster.db")
+    actions = parser.add_subparsers(dest="action", required=True)
+    actions.add_parser("apply").add_argument("file", type=Path)
+    scale = actions.add_parser("scale")
+    scale.add_argument("name")
+    scale.add_argument("count", type=int)
+    actions.add_parser("status")
+    args = parser.parse_args()
+    with closing(connect(args.db)) as db:
+        try:
+            if args.action != "status":
+                update(db, args)
+            print(json.dumps(specs(db), indent=2, sort_keys=True))
+        except (ValueError, KeyError, OSError) as error:
+            parser.error(str(error))
+
+
+if __name__ == "__main__":
+    main()

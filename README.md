@@ -4,7 +4,7 @@ The goal is to run 3–10 local HTTP workers behind one stable endpoint. The
 current prototype launches two workers, serves HTTP/1.1 GETs through an
 epoll-backed listener and reaps both children on shutdown. The proxy
 currently forwards the request line and supplies its own Host and Connection
-headers. It closes each connection. Desired-state control is planned.
+headers. It closes each connection. The CLI stores desired state in SQLite.
 
 ## Try the worker
 
@@ -65,3 +65,15 @@ Run `python3 -m minikube_py.isolation.namespaces` in a fresh process to
 compare user, IPC, UTS and PID namespace IDs. This host denied writing
 `/proc/self/setgroups`. Treat that result as an unmet prerequisite.
 The worker launcher currently provides cgroup limits when passed a group.
+
+## Record desired state
+
+```sh
+python3 -m minikube_py.cli apply demo.json
+python3 -m minikube_py.cli scale demo 2
+python3 -m minikube_py.cli status
+```
+
+These commands persist the requested state in `cluster.db` in the current
+directory. Put `--db /path/to/file` before the action to use another location.
+Use only trusted specs. The command field is an executable argument list.

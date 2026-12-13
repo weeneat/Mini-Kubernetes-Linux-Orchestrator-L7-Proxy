@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Built a SQLite-backed Python CLI for validated service definitions and atomic replica-count changes ([013](explanations/013-perf-store.md)).
+
 - Implemented deterministic best-fit decreasing placement with CPU and memory accounting, replica anti-affinity and explicit pending placements ([011](explanations/011-perf-placement.md)).
 
 - Verified cgroup memory isolation across 10 attempts to allocate 500 MiB under a 64 MiB limit. Each triggered one OOM kill while the same sibling answered all 10 probes ([009](explanations/009-perf-oom.md)).
@@ -111,3 +113,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_spec test_scheduler` passed four tests including seven malformed inputs. The demo matched the validated fixture. Validation averaged 4.04 µs.
 - [Walkthrough](explanations/012-explain-spec.md) and [measurements](explanations/012-perf-spec.md).
 - Next, persist specs and expose apply, scale and status via SQLite.
+
+## 013 — Persist the desired replica count
+
+- Using `python3 -m minikube_py.cli --db "$db"` with `apply demo.json`, `scale demo 2`, `scale demo -1` and `status` in order, the invalid update failed and a new process still read 2. Repeated local apply averaged 140.40 µs.
+- [Walkthrough](explanations/013-explain-store.md) and [measurements](explanations/013-perf-store.md).
+- Next, track the lifetime and output of agent-owned workers.
