@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Implemented term-based majority election across three loopback controller processes. Observed ten successful leader replacements averaging 426 ms over nine timed trials ([033](explanations/033-perf-elections.md)).
+
 - Delivered a readiness-gated rolling update across three Python workers, observing zero failures in 1,288 continuous loopback GETs and verifying traffic reached all replacement PIDs ([030](explanations/030-perf-rollout.md)).
 
 - Verified two-client HTTP/1.1 upstream connection reuse in 50 local trials with a dedicated backend fixture ([027](explanations/027-perf-pool.md)).
@@ -245,3 +247,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - The in-memory check in the report rejected a minority, a changed spec and an older term. A full publish and read of three slots averaged 90.38 µs.
 - [Walkthrough](explanations/032-explain-decisions.md) and [measurements](explanations/032-perf-decisions.md).
 - Next, exchange election requests and heartbeat acknowledgements over loopback.
+
+## 033 — Elect a controller with loopback heartbeats and majority votes
+
+- The three-process command in the report passed ten leader replacements. Nine timed elections averaged 426 ms from SIGKILL to observing a newer decision.
+- [Walkthrough](explanations/033-explain-elections.md) and [measurements](explanations/033-perf-elections.md).
+- Next, consume only valid decisions in controlled agent mode.
