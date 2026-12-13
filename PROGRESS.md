@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Measured abrupt worker recovery under HTTP load with 23 failed GETs in 5,843 attempts across five crashes. Four timed replacements averaged 1.291 s including retry delay ([038](explanations/038-perf-crash.md)).
+
 - Verified three-controller failover under load in five trials with 3,988 successful GETs, preserving all three worker PIDs and scaling to four through the successor. Mean observed failover was 420 ms over four timed trials ([035](explanations/035-perf-failover.md)).
 
 - Implemented term-based majority election across three loopback controller processes. Observed ten successful leader replacements averaging 426 ms over nine timed trials ([033](explanations/033-perf-elections.md)).
@@ -279,3 +281,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_namespace` passed two regressions. On this host `python3 -m minikube_py.agent.run --namespaces` rejected startup before creating the database. The isolated parent-return check averaged 110.07 ms.
 - [Walkthrough](explanations/037-explain-preflight.md) and [measurements](explanations/037-perf-preflight.md).
 - Next, measure an abrupt worker crash while sending requests and check capacity overflow.
+
+## 038 — Measure worker loss under load and verify pending capacity
+
+- The repeated cluster command passed nine checks. Five abrupt crashes caused 23 failed GETs in 5,843 attempts. Four timed replacements averaged 1.291 s and preserved both healthy PIDs. Three 512 MiB requests remained pending.
+- [Walkthrough](explanations/038-explain-crash.md) and [measurements](explanations/038-perf-crash.md).
+- Next, exclude open circuits before comparing backend load.

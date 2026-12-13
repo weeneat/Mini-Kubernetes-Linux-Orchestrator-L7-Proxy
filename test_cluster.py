@@ -135,3 +135,50 @@ class ClusterTest(unittest.TestCase):
             self.assertTrue(switched)
             self.assertEqual(len(seen), 4)
             self.assertTrue(original <= {r["pid"] for r in status(db)["inventory"]})
+
+    def test_worker_loss(self):
+        import os
+        import signal
+        from http.client import HTTPException
+
+        with self.cluster() as (cli, port), closing(connect(cli[-1])) as db:
+            time.sleep(1)
+            old = {r["pid"] for r in status(db)["inventory"] if r["ready"]}
+            self.assertEqual(len(old), 3)
+            victim = min(old)
+            attempts = errors = 0
+            replacement = detected = None
+            seen = set()
+            start = time.monotonic_ns()
+            os.kill(victim, signal.SIGKILL)
+            while time.monotonic_ns() - start < 8_000_000_000:
+                attempts += 1
+                try:
+                    with closing(HTTPConnection("127.0.0.1", port, timeout=2)) as client:
+                        client.request("GET", "/")
+                        with client.getresponse() as reply:
+                            if reply.status == 200:
+                                seen.add(int(reply.read()))
+                            else:
+                                errors += 1
+                except (OSError, HTTPException, ValueError):
+                    errors += 1
+                ready = {r["pid"] for r in status(db)["inventory"] if r["ready"]}
+                if victim not in ready and detected is None:
+                    detected = time.monotonic_ns() - start
+                if len(ready) == 3 and ready - old and ready <= seen:
+                    replacement = time.monotonic_ns() - start
+                    break
+            self.assertIsNotNone(replacement)
+            self.assertEqual(old - ready, {victim})
+            print("worker-loss", attempts, errors, detected, replacement)
+
+    def test_pending(self):
+        with self.cluster() as (cli, port), closing(connect(cli[-1])) as db:
+            path = Path(cli[-1]).with_suffix(".json")
+            path.write_text(json.dumps(dict(status(db)["desired"]["demo"], mem_mb=512)))
+            update(db, Namespace(action="apply", file=path))
+            time.sleep(1)
+            rows = status(db)["inventory"]
+            self.assertEqual(len(rows), 3)
+            self.assertTrue(all(r["bucket"] is None and "pid" not in r for r in rows))
