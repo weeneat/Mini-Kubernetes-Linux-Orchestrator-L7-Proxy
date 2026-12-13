@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Built a self-healing agent that preserved both healthy workers in 10 three-replica crash trials. Recovery averaged 1.185 s across nine timed trials with a one-second restart delay ([016](explanations/016-perf-agent.md)).
+
 - Built a SQLite-backed Python CLI for validated service definitions and atomic replica-count changes ([013](explanations/013-perf-store.md)).
 
 - Implemented deterministic best-fit decreasing placement with CPU and memory accounting, replica anti-affinity and explicit pending placements ([011](explanations/011-perf-placement.md)).
@@ -131,3 +133,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_health` passed all seven delay checks. Simulated HTTP 200, 503 and three timeouts produced ready, unready and replace respectively. Computing a capped retry averaged 390 ns.
 - [Walkthrough](explanations/015-explain-health.md) and [measurements](explanations/015-perf-health.md).
 - Next, reconcile actual child slots with the placement plan.
+
+## 016 — Reconcile live workers with assigned slots
+
+- The loopback recovery command in the report passed ten crash and scale-down cycles. Nine measured replacements averaged 1.185 s, including the first one-second backoff. Both healthy PIDs survived each crash.
+- [Walkthrough](explanations/016-explain-agent.md) and [measurements](explanations/016-perf-agent.md).
+- Next, connect a long-running agent to SQLite and publish inventory.
