@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Verified three-controller failover under load in five trials with 3,988 successful GETs, preserving all three worker PIDs and scaling to four through the successor. Mean observed failover was 420 ms over four timed trials ([035](explanations/035-perf-failover.md)).
+
 - Implemented term-based majority election across three loopback controller processes. Observed ten successful leader replacements averaging 426 ms over nine timed trials ([033](explanations/033-perf-elections.md)).
 
 - Delivered a readiness-gated rolling update across three Python workers, observing zero failures in 1,288 continuous loopback GETs and verifying traffic reached all replacement PIDs ([030](explanations/030-perf-rollout.md)).
@@ -259,3 +261,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest test_votes` passed both election and decision checks. A valid three-slot read averaged 28.61 µs.
 - [Walkthrough](explanations/034-explain-controlled.md) and [measurements](explanations/034-perf-controlled.md).
 - Next, kill a live leader under traffic and scale through the successor.
+
+## 035 — Verify controller failover and scaling during HTTP traffic
+
+- The repeated failover command passed five trials with 3,988 successful GETs, preserving all original PIDs before scaling to four. Mean election observation after warm-up was 419.68 ms.
+- [Walkthrough](explanations/035-explain-failover.md) and [measurements](explanations/035-perf-failover.md).
+- Next, connect namespace isolation to child launch on compatible hosts.

@@ -1,3 +1,4 @@
+import socket
 import json
 import threading
 from minikube_py.cli import connect, status, update
@@ -14,13 +15,14 @@ from http.client import HTTPConnection
 
 class ClusterTest(unittest.TestCase):
     @contextmanager
-    def cluster(self):
+    def cluster(self, controlled=False):
         with ExitStack() as stack:
             py = [sys.executable, "-m"]
             db = ["--db", stack.enter_context(tempfile.TemporaryDirectory()) + "/state.db"]
             cli = py + ["minikube_py.cli"] + db
             subprocess.check_output(cli + ["apply", "demo.json"])
-            agent = stack.enter_context(subprocess.Popen(py + ["minikube_py.agent.run"] + db))
+            flags = ["--controlled"] if controlled else []
+            agent = stack.enter_context(subprocess.Popen(py + ["minikube_py.agent.run"] + db + flags))
             stack.callback(agent.terminate)
             args = py + ["minikube_py.proxy.run", "demo", "--port", "0"] + db
             proxy = stack.enter_context(subprocess.Popen(args, stdout=subprocess.PIPE))
@@ -89,3 +91,47 @@ class ClusterTest(unittest.TestCase):
             print(len(samples), len(errors), sum(t for _, t in samples))
             print([sum(t for _, t in samples[i:i+100]) for i in range(0, len(samples)-99, 100)])
             self.assertFalse(errors, errors[:3])
+
+    def test_failover(self):
+        with self.cluster(True) as (cli, port), ExitStack() as stack:
+            db = stack.enter_context(closing(connect(cli[-1])))
+            with ExitStack() as reserved:
+                ports = []
+                for _ in range(3):
+                    sock = reserved.enter_context(socket.socket(type=socket.SOCK_DGRAM))
+                    sock.bind(("127.0.0.1", 0))
+                    ports.append(str(sock.getsockname()[1]))
+            peers = {}
+            for i in range(3):
+                command = [sys.executable, "-m", "minikube_py.controlplane.controller"]
+                child = stack.enter_context(subprocess.Popen(command + [cli[-1], str(i), *ports]))
+                stack.callback(child.terminate)
+                peers[child.pid] = child
+            time.sleep(2)
+            state = status(db)
+            leader = state["last_decision"]
+            original = {r["pid"] for r in state["inventory"] if r["ready"]}
+            self.assertEqual(len(original), 3)
+            seen = set()
+            switched = None
+            for i in range(5000):
+                if i == 10:
+                    start = time.monotonic_ns()
+                    peers[leader["pid"]].kill()
+                with closing(HTTPConnection("127.0.0.1", port, timeout=2)) as client:
+                    client.request("GET", "/")
+                    with client.getresponse() as reply:
+                        self.assertEqual(reply.status, 200)
+                        seen.add(int(reply.read()))
+                current = status(db)["last_decision"]
+                if i >= 10 and not switched and current["term"] > leader["term"]:
+                    self.assertNotEqual(current["pid"], leader["pid"])
+                    switched = time.monotonic_ns() - start
+                    self.assertEqual(seen, original)
+                    update(db, Namespace(action="scale", name="demo", count=4))
+                if len(seen) == 4:
+                    print("failover", switched, i + 1)
+                    break
+            self.assertTrue(switched)
+            self.assertEqual(len(seen), 4)
+            self.assertTrue(original <= {r["pid"] for r in status(db)["inventory"]})
