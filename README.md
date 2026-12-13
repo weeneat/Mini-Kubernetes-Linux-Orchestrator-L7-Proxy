@@ -3,8 +3,10 @@
 The goal is to run 3–10 local HTTP workers behind one stable endpoint. The
 current prototype launches two workers, serves HTTP/1.1 GETs through an
 epoll-backed listener and reaps both children on shutdown. The proxy
-currently forwards the request line and supplies its own Host and Connection
-headers. It closes each connection. The CLI stores desired state in SQLite.
+accepts HTTP/1.1 GET and POST with a Host header, fixed-length or chunked
+bodies, and one request per client connection. Chunk extensions, trailers,
+upgrades and Expect are unsupported. The demo worker implements GET only.
+The CLI stores desired state in SQLite.
 
 ## Try the worker
 

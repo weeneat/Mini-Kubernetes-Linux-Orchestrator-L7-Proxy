@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Implemented bounded HTTP framing and verified fixed-length POST to chunked response forwarding. Measured 993 GETs/s over 900 local requests with zero errors ([022](explanations/022-perf-framed-relay.md)).
+
 - Connected live SQLite inventory to an asynchronous proxy and verified one listener across 3→1→0 replica changes in 36 loopback checks ([018](explanations/018-perf-discovery.md)).
 
 - Built a self-healing agent that preserved both healthy workers in 10 three-replica crash trials. Recovery averaged 1.185 s across nine timed trials with a one-second restart delay ([016](explanations/016-perf-agent.md)).
@@ -171,3 +173,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_framing` passed two tests including preservation of trailing bytes and rejection of a short body. A three-byte chunk with simulated drains averaged 36.81 µs.
 - [Walkthrough](explanations/021-explain-bodies.md) and [measurements](explanations/021-perf-bodies.md).
 - Next, integrate request and response framing into the proxy.
+
+## 022 — Forward framed requests and responses through the proxy
+
+- `python3 -m unittest -v test_cluster test_proxy test_framing` passed five cases, including a POST with a chunked reply. The GET benchmark reached 992.58 requests/s with zero errors.
+- [Walkthrough](explanations/022-explain-framed-relay.md) and [measurements](explanations/022-perf-framed-relay.md).
+- Next, track the active load per backend and select a routing policy.
