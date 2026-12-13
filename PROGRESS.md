@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Implemented deterministic best-fit decreasing placement with CPU and memory accounting, replica anti-affinity and explicit pending placements ([011](explanations/011-perf-placement.md)).
+
 - Verified cgroup memory isolation across 10 attempts to allocate 500 MiB under a 64 MiB limit. Each triggered one OOM kill while the same sibling answered all 10 probes ([009](explanations/009-perf-oom.md)).
 
 - Configured and verified cgroup v2 CPU, memory, swap and task limits in 200 delegated worker group cycles ([008](explanations/008-perf-cgroup.md)).
@@ -97,3 +99,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m minikube_py.isolation.namespaces` returned exit 1 on this host with EACCES on /proc/self/setgroups. A mock checked mapping order. Reading the four existing IDs averaged 8.41 µs. Successful isolation remains unverified.
 - [Walkthrough](explanations/010-explain-namespaces.md) and [measurements](explanations/010-perf-namespaces.md).
 - Next, implement CPU and memory placement independently of host permissions.
+
+## 011 — Place replicas within CPU and memory budgets
+
+- `python3 -m unittest -v test_scheduler` passed two tests. Planning four replicas across two buckets averaged 5.40 µs. One API replica remained pending due to anti-affinity.
+- [Walkthrough](explanations/011-explain-placement.md) and [measurements](explanations/011-perf-placement.md).
+- Next, validate a JSON service spec before persistence.
