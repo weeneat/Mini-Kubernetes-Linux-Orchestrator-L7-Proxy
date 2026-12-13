@@ -19,11 +19,20 @@ class Routes:
         self.turn = 0
         self.recent = defaultdict(lambda: deque(maxlen=5))
         self.retry = {}
+        self.idle = {}
+
+    def discard(self, port):
+        if port in self.idle:
+            _, writer, timer = self.idle.pop(port)
+            timer.cancel()
+            writer.close()
 
     def update(self, ports):
         if self.ports == ports:
             return
         self.ports = list(ports)
+        for port in self.idle.keys() - set(ports):
+            self.discard(port)
         for port in self.recent.keys() - set(ports):
             del self.recent[port]
             self.retry.pop(port, None)

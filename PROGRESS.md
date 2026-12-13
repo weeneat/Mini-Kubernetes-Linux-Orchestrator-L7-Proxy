@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Verified two-client HTTP/1.1 upstream connection reuse in 50 local trials with a dedicated backend fixture ([027](explanations/027-perf-pool.md)).
+
 - Implemented a 100-virtual-node-per-worker consistent hash ring. Removing one of three ports preserved all 6,203 session mappings assigned to the surviving ports in a 10,000-key check ([023](explanations/023-perf-routing.md)).
 
 - Implemented bounded HTTP framing and verified fixed-length POST to chunked response forwarding. Measured 993 GETs/s over 900 local requests with zero errors ([022](explanations/022-perf-framed-relay.md)).
@@ -205,3 +207,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_proxy` passed six tests. Three failures in five opened a circuit and only one probe entered at two seconds. A healthy three-port selection and release averaged 1.92 µs.
 - [Walkthrough](explanations/026-explain-circuit.md) and [measurements](explanations/026-perf-circuit.md).
 - Next, reuse a limited number of healthy HTTP/1.1 backend connections.
+
+## 027 — Reuse one idle HTTP connection per eligible backend
+
+- `python3 -m unittest -v test_cluster test_proxy test_framing` passed nine checks. Two clients shared one backend connection in all 50 benchmark trials. Timed two-request fixtures averaged about 2.11 ms.
+- [Walkthrough](explanations/027-explain-pool.md) and [measurements](explanations/027-perf-pool.md).
+- Next, coordinate proxy withdrawal and in-flight request draining.

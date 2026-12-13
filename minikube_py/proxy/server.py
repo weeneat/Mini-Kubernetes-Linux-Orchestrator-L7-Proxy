@@ -7,10 +7,20 @@ from minikube_py.proxy.framing import copy_body, parse
 HOST = "127.0.0.1"
 
 
-def head(line, headers):
+def head(line, headers, keep=False):
     fields = [k + b": " + v for k, v in headers]
-    return b"\r\n".join([line, *fields, b"Connection: close", b"", b""])
+    fields.extend([] if keep else [b"Connection: close"])
+    return b"\r\n".join([line, *fields, b"", b""])
 
+
+async def acquire(routes, port):
+    if port in routes.idle:
+        reader, writer, timer = routes.idle.pop(port)
+        timer.cancel()
+        if not reader.at_eof() and not writer.is_closing():
+            return reader, writer
+        writer.close()
+    return await asyncio.open_connection(HOST, port, limit=16384)
 
 async def exchange(client, reply, routes, state):
     line, headers, length, _ = parse(await client.readuntil(b"\r\n\r\n"))
@@ -29,9 +39,9 @@ async def exchange(client, reply, routes, state):
         reply.write(b"HTTP/1.1 503 Unavailable\r\nConnection: close\r\n\r\n")
         return
     state.error = 502
-    source, upstream = await asyncio.open_connection(HOST, port, limit=16384)
+    source, upstream = await acquire(routes, port)
     try:
-        upstream.write(head(line, headers))
+        upstream.write(head(line, headers, keep=True))
         await upstream.drain()
         state.error = 400
         await copy_body(client, upstream, length or 0)
@@ -46,8 +56,14 @@ async def exchange(client, reply, routes, state):
         await reply.drain()
         if int(code) not in (204, 304):
             await copy_body(source, reply, size)
+        if (protocol == b"HTTP/1.1" and not close and size is not None
+                and int(code) == 200 and port in routes.ports and port not in routes.idle):
+            timer = asyncio.get_running_loop().call_later(2, routes.discard, port)
+            routes.idle[port] = source, upstream, timer
+            upstream = None
     finally:
-        upstream.close()
+        if upstream:
+            upstream.close()
 
 
 async def handle(client, reply, routes, timeout):

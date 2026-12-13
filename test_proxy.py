@@ -66,3 +66,23 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(routes.choose({}))
             routes.finish(8001)
             self.assertEqual(routes.choose({}), 8001)
+
+    async def test_reuse(self):
+        peers = []
+        async def backend(reader, writer):
+            for _ in range(2):
+                await reader.readuntil(b"\r\n\r\n")
+                peers.append(writer)
+                writer.write(b"HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx")
+            writer.close()
+        routes = Routes()
+        async with await asyncio.start_server(backend, "127.0.0.1", 0) as worker:
+            routes.update([worker.sockets[0].getsockname()[1]])
+            async with await listen(routes) as proxy:
+                for _ in range(2):
+                    reader, writer = await asyncio.open_connection(*proxy.sockets[0].getsockname())
+                    writer.write(b"GET / HTTP/1.1\r\nHost: demo\r\n\r\n")
+                    self.assertTrue((await asyncio.wait_for(reader.read(), 2)).endswith(b"x"))
+                    writer.close()
+                routes.update([])
+        self.assertIs(peers[0], peers[1])
