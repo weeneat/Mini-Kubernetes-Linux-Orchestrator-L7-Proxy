@@ -1,4 +1,6 @@
 import os
+import signal
+import time
 
 
 def spawn(command):
@@ -24,3 +26,18 @@ def spawn(command):
 def reap(pid):
     _, status = os.waitpid(pid, 0)
     return os.waitstatus_to_exitcode(status)
+
+
+def stop(pid, grace=1.0):
+    """Stop one owned, unreaped child and return its exit code."""
+    deadline = time.monotonic() + grace
+    os.kill(pid, signal.SIGTERM)
+    while True:
+        exited, status = os.waitpid(pid, os.WNOHANG)
+        if exited:
+            return os.waitstatus_to_exitcode(status)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            os.kill(pid, signal.SIGKILL)
+            return reap(pid)
+        time.sleep(min(0.01, remaining))

@@ -7,7 +7,8 @@
   using one serial client and a fresh TCP connection per request ([003](explanations/003-perf-worker.md)).
 
 - Implemented fork/exec worker startup and verified signal exit status and
-  child reaping on Linux ([004](explanations/004-perf-process.md)).
+  child reaping on Linux ([004](explanations/004-perf-process.md)), including
+  SIGKILL escalation averaging 30.63 ms with a 30 ms grace period ([005](explanations/005-perf-shutdown.md)).
 
 ## Commit history
 
@@ -48,3 +49,13 @@ were empty and `git verify-commit 77c760d 0936230` passed.
   launches of `/usr/bin/true` averaging 1.115 ms, 19.12% above the modeled
   floor and 3.45% above the short-run target. These timings exclude worker imports.
 - Next, bound graceful shutdown and test escalation for an unresponsive child.
+
+## 005 — Escalate and reap
+
+- `python3 -m unittest -v test_process` passed both cases in 0.117 s.
+  Polling with a monotonic deadline lets an ordinary child exit early.
+  An unresponsive child received SIGKILL after 30 ms of grace.
+- [Nine timed shutdowns](explanations/005-perf-shutdown.md) averaged 30.634 ms,
+  2.11% over the ideal floor and 0.26% over the practical target.
+  [Walkthrough](explanations/005-explain-shutdown.md) covers cleanup races.
+- Next, relay a request through a nonblocking loopback proxy.

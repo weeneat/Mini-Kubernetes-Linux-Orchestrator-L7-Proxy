@@ -26,6 +26,9 @@ nanoseconds and worker CPU nanoseconds from Linux `/proc/PID/schedstat`.
 Discard the first row for warm-up. The test needs loopback and procfs.
 
 Read the [design and milestones](DESIGN.md), [verification log and résumé
-evidence](PROGRESS.md), and [performance walkthroughs](explanations/).
-The learning budget is nine hours a day, every day. Ask for `explain` to
-save a walkthrough or send `perf` alone to repeat the performance analysis.
+evidence](PROGRESS.md), and [numbered walkthroughs](explanations/).
+Each commit has an explanation and performance report. Find its revision
+with `git log -1 --diff-filter=A -- explanations/005-explain-shutdown.md`,
+substituting the path you want. Ask for `explain` for a fresh walkthrough
+or send `perf` alone to repeat the analysis. The learning budget is nine
+hours a day, every day.

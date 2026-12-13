@@ -14,11 +14,14 @@
   resumption inspect Git history, status and that record before editing. Review
   the résumé section after each change, including user edits and perf runs.
   Tie claims to verified work and keep benchmark scope and error counts.
-- When the user says `explain`, cover the code written so far, building on any
+- For every commit and whenever the user says `explain`, cover the code written so far, building on any
   earlier walkthroughs. Start with a concrete execution, trace each line and
   system call, explain choices and failure cases, and ask a reasoning question.
   Save each walkthrough as a new numbered Markdown file under explanations/
   and identify the commit it describes so the user can revisit that version.
+  Include both walkthroughs with each change. Use the unique path and parent
+  as a revision reference and verify the assigned commit after committing.
+  Continue with the next small commit without waiting for a study break.
 - Analyze performance for every commit. Include the analysis in the same
   commit, identified by its parent, changed source blob IDs and a unique
   report path (`git log --diff-filter=A -- <path>` finds its revision).
