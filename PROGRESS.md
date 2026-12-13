@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Delivered a readiness-gated rolling update across three Python workers, observing zero failures in 1,288 continuous loopback GETs and verifying traffic reached all replacement PIDs ([030](explanations/030-perf-rollout.md)).
+
 - Verified two-client HTTP/1.1 upstream connection reuse in 50 local trials with a dedicated backend fixture ([027](explanations/027-perf-pool.md)).
 
 - Implemented a 100-virtual-node-per-worker consistent hash ring. Removing one of three ports preserved all 6,203 session mappings assigned to the surviving ports in a 10,000-key check ([023](explanations/023-perf-routing.md)).
@@ -225,3 +227,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_drain` passed three tests. A count change preserved the worker and a version change created one candidate. Checking three existing slots averaged 2.02 µs.
 - [Walkthrough](explanations/029-explain-surge.md) and [measurements](explanations/029-perf-surge.md).
 - Next, exercise the full three-replica rollout under HTTP load.
+
+## 030 — Verify three-worker rolling replacement under continuous traffic
+
+- `python3 -m unittest -v test_cluster test_proxy test_drain` passed ten tests in 4.779 s. All three replacement PIDs served traffic, with zero errors in 1,288 GETs.
+- [Walkthrough](explanations/030-explain-rollout.md) and [measurements](explanations/030-perf-rollout.md).
+- Next, persist one controller vote per term before testing loopback elections.

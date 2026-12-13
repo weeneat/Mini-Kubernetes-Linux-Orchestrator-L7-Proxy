@@ -1,4 +1,9 @@
 import json
+import threading
+from minikube_py.cli import connect, status, update
+from contextlib import contextmanager, closing
+from argparse import Namespace
+from pathlib import Path
 import subprocess
 import sys
 import tempfile
@@ -8,7 +13,8 @@ from contextlib import ExitStack
 from http.client import HTTPConnection
 
 class ClusterTest(unittest.TestCase):
-    def test_scale(self):
+    @contextmanager
+    def cluster(self):
         with ExitStack() as stack:
             py = [sys.executable, "-m"]
             db = ["--db", stack.enter_context(tempfile.TemporaryDirectory()) + "/state.db"]
@@ -20,6 +26,10 @@ class ClusterTest(unittest.TestCase):
             proxy = stack.enter_context(subprocess.Popen(args, stdout=subprocess.PIPE))
             stack.callback(proxy.terminate)
             port = int(proxy.stdout.readline())
+            yield cli, port
+
+    def test_scale(self):
+        with self.cluster() as (cli, port):
             for count in (3, 1, 0):
                 subprocess.check_output(cli + ["scale", "demo", str(count)])
                 for _ in range(30):
@@ -40,3 +50,42 @@ class ClusterTest(unittest.TestCase):
                             seen.add(int(reply.read()))
                     client.close()
                 self.assertEqual(seen, {row["pid"] for row in rows})
+
+    def test_rollout(self):
+        done = threading.Event()
+        samples, errors = [], []
+        def load():
+            while not done.is_set():
+                before = time.perf_counter_ns()
+                try:
+                    with closing(HTTPConnection("127.0.0.1", port, timeout=2)) as client:
+                        client.request("GET", "/")
+                        with client.getresponse() as reply:
+                            self.assertEqual(reply.status, 200)
+                            samples.append((int(reply.read()), time.perf_counter_ns() - before))
+                except Exception as error:
+                    errors.append(str(error))
+        with self.cluster() as (cli, port), closing(connect(cli[-1])) as db:
+            time.sleep(1)
+            old = {r["pid"] for r in status(db)["inventory"] if r["ready"]}
+            self.assertEqual(len(old), 3)
+            thread = threading.Thread(target=load)
+            thread.start()
+            try:
+                path = Path(cli[-1]).with_suffix(".json")
+                path.write_text(json.dumps(dict(status(db)["desired"]["demo"], version="v2")))
+                update(db, Namespace(action="apply", file=path))
+                for _ in range(100):
+                    time.sleep(0.1)
+                    new = {r["pid"] for r in status(db)["inventory"] if r["ready"] and r["version"] == "v2"}
+                    if len(new) == 3 and new <= {pid for pid, _ in samples}:
+                        break
+                else:
+                    self.fail("replacement workers did not all receive traffic")
+            finally:
+                done.set()
+                thread.join()
+            self.assertFalse(old & new)
+            print(len(samples), len(errors), sum(t for _, t in samples))
+            print([sum(t for _, t in samples[i:i+100]) for i in range(0, len(samples)-99, 100)])
+            self.assertFalse(errors, errors[:3])

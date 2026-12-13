@@ -114,3 +114,14 @@ burst. Zero disables the limit. Local clients sharing 127.0.0.1 share a budget.
 
 The proxy suspends a backend after at least three failures in its latest
 five outcomes. After two seconds it permits a single recovery attempt.
+
+## Roll a service
+
+Change `version` in the spec and run apply again. One extra worker starts at
+a time. After readiness the proxy withdraws the previous port and reports
+when it has drained. Use one proxy per service. The agent permits a temporary
+extra replica and bounds the wait for acknowledgement at nine seconds.
+
+Run `python3 -m unittest -v test_cluster.ClusterTest.test_rollout` for a
+self-contained rollout under load. It prints successes, errors, summed
+client nanoseconds and elapsed times for complete batches of 100 requests.
