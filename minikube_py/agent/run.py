@@ -7,6 +7,7 @@ import signal
 import time
 from contextlib import closing
 
+from minikube_py.agent.events import child_events
 from minikube_py.agent.node import Agent
 from minikube_py.cli import connect, specs
 from minikube_py.controlplane.decision import initialize, read
@@ -44,7 +45,7 @@ def main():
         stopped = []
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda *_: stopped.append(True))
-        with closing(Agent(delegation, args.namespaces)) as agent:
+        with child_events() as wait, closing(Agent(delegation, args.namespaces)) as agent:
             try:
                 while not stopped:
                     if args.controlled:
@@ -57,7 +58,7 @@ def main():
                     agent.drain({n: (seen, json.loads(ports)) for n, seen, ports in rows})
                     agent.reconcile(services, plan)
                     publish(db, agent, plan)
-                    time.sleep(0.2)
+                    wait(0.2)
             finally:
                 publish(db, agent, {})
 

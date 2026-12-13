@@ -299,3 +299,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_health test_drain` passed nine checks. A simulated batch with nine stalls and one ready replica averaged 251.05 ms.
 - [Walkthrough](explanations/040-explain-probes.md) and [measurements](explanations/040-perf-probes.md).
 - Next, wake a sleeping supervisor promptly for child exits.
+
+## 041 — Wake the agent on child exit without reaping in signal handlers
+
+- `python3 -m unittest -v test_cluster test_process` passed eight tests. The real crash was observed after 4.62 ms in this run. A signal setup, launch, wake and reap cycle averaged 1.49 ms.
+- [Walkthrough](explanations/041-explain-events.md) and [measurements](explanations/041-perf-events.md).
+- Next, retain bounded log snapshots and separate startup parsing from log rotation.

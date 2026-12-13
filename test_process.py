@@ -41,3 +41,18 @@ signal.pause()
         self.assertGreaterEqual(elapsed, 30_000_000)
         with self.assertRaises(ChildProcessError):
             os.waitpid(pid, os.WNOHANG)
+
+    def test_wakeup(self):
+        from minikube_py.agent.events import child_events
+        from minikube_py.agent.process import reap
+
+        previous = signal.getsignal(signal.SIGCHLD)
+        with child_events() as wait:
+            self.assertFalse(wait(0))
+            pid, output = spawn(["/usr/bin/true"])
+            output.close()
+            try:
+                self.assertTrue(wait(2))
+            finally:
+                self.assertEqual(reap(pid), 0)
+        self.assertEqual(signal.getsignal(signal.SIGCHLD), previous)
