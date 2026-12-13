@@ -1,17 +1,27 @@
 # Mini-Kubernetes on Linux
 
-The goal is to run 3–10 local HTTP workers behind one stable endpoint. The
-current prototype launches two workers, serves HTTP/1.1 GETs through an
-epoll-backed listener and reaps both children on shutdown. The proxy
-accepts HTTP/1.1 GET and POST with a Host header, fixed-length or chunked
-bodies, and one request per client connection. Chunk extensions, trailers,
-upgrades and Expect are unsupported. The demo worker implements GET only.
-The CLI stores desired state in SQLite.
+Run local HTTP workers behind one stable loopback endpoint with Python
+and the Linux kernel. The node agent starts and reaps processes, monitors
+readiness, replaces failed replicas and rolls out version changes. SQLite
+stores desired state. Optional controllers elect a leader on the same host.
+
+**Start here** — [Implementation history and architecture](IMPLEMENTATION.md) ·
+[Design](DESIGN.md) · [Résumé evidence](PROGRESS.md) ·
+[Measured results](explanations/043-perf-benchmarks.md)
+
+For a self-contained demonstration, run `./bench.sh`. It uses ephemeral
+ports and temporary databases. For these commands use Linux, Python 3.10+
+and the standard library. The optional isolation tests have extra host
+requirements below.
+
+The proxy accepts HTTP/1.1 GET and POST with a Host header, fixed-length
+or chunked bodies and one request per client connection. It can reuse
+eligible HTTP/1.1 backend connections. Chunk extensions, trailers, upgrades
+and Expect are unsupported. The demo worker implements GET only.
 
 ## Try the worker
 
-Use Linux and Python 3.10+ from the repository root. The project uses the
-standard library. The worker binds to loopback and prints the port Linux
+From the repository root, start the demo. It binds to loopback and prints the port Linux
 assigned it. Run this in one terminal.
 
 ```sh
@@ -39,9 +49,8 @@ Discard the first row for warm-up. The test needs loopback and procfs.
 
 Read the [design and milestones](DESIGN.md), [verification log and résumé
 evidence](PROGRESS.md), and [numbered walkthroughs](explanations/).
-Each commit has an explanation and performance report. Find its revision
-with `git log -1 --diff-filter=A -- explanations/005-explain-shutdown.md`,
-substituting the path you want. Ask for `explain` for a fresh walkthrough
+The [chronological guide](IMPLEMENTATION.md) identifies each revision. The
+first four explanations were backfilled. Later commits carry both records. Ask for `explain` for a fresh walkthrough
 or send `perf` alone to repeat the analysis. The learning budget is nine
 hours a day, every day.
 

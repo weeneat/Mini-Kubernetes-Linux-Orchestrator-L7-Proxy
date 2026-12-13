@@ -339,3 +339,17 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_votes` passed seven tests. CLI rollout completed with zero errors in 1,302 requests. CLI-triggered leader loss reached a new decision in 365 ms with 704 successful GETs through scale-out.
 - [Walkthrough](explanations/044-explain-operator.md) and [measurements](explanations/044-perf-operator.md).
 - Next, document the final system and verify every commit and link.
+
+## 045 — Final architecture, history and verification
+
+- [Implementation history](IMPLEMENTATION.md) follows all 45 commits with
+  decisions, rejected alternatives, failure modes and next experiments.
+- `python3 -m unittest -v` with all twelve test modules explicitly listed
+  passed 32 tests in 13.570 seconds on CPython 3.14.4. The [report](explanations/045-perf-final.md)
+  includes the full command, measured timings and direct worker calculations.
+  The [closing walkthrough](explanations/045-explain-final.md) follows a rollout.
+- The résumé draft uses the reproducible 043 package run. The separate final
+  test run recorded zero errors in 1,455 rollout GETs and 756 failover GETs,
+  plus 5 errors in 1,204 GETs during abrupt worker loss.
+- Next open check, on a compatible Linux host, is real user, IPC, UTS and PID
+  namespace creation. This host denied setgroups. Cgroup enforcement passed.

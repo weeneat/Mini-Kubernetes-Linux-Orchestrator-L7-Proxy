@@ -1,6 +1,6 @@
 # Mini-Kubernetes on one Linux host
 
-Build a Python 3.10+ standard-library orchestrator for 3–10 local HTTP workers.
+This Python 3.10+ standard-library orchestrator targets 3–10 local HTTP workers.
 The operator declares how many copies of a service should run. The orchestrator
 starts them, limits their resource use, replaces failed copies, and gives
 clients one stable HTTP endpoint while the workers behind it change.
@@ -12,9 +12,10 @@ clients one stable HTTP endpoint while the workers behind it change.
 2. The CLI saves the desired state in a local SQLite database. Three controllers
    on loopback elect a leader by term, majority vote, and heartbeat timeout.
    They share this single-host store. Replicated log consensus is out of scope.
-3. The leader compares the spec with the node agent's inventory. The scheduler
-   places missing replicas into capacity buckets using best-fit decreasing,
-   respecting CPU, memory, and replica anti-affinity across eligible buckets.
+3. The leader computes a complete placement from the specs using best-fit
+   decreasing. Each modeled bucket has 100% of one CPU and 256 MiB. The node
+   agent compares assigned slots with the children it owns and reconciles the
+   differences. Standalone mode runs placement in the agent.
 4. The agent owns the child processes and rejects stale controller terms.
    Electing a new leader leaves healthy workers and their connections running.
 5. A worker joins the proxy's backend list after its readiness probe succeeds.
@@ -27,10 +28,12 @@ clients one stable HTTP endpoint while the workers behind it change.
 
 ## Build order and acceptance checks
 
-Each row is a milestone spanning several small commits. Budget 9 hours daily,
-63 hours weekly, including time to read, trace code, and reproduce each check.
+Each milestone spans several small commits. The study budget is 9 hours daily,
+63 hours weekly, including reproducing the checks. See the
+[architecture diagram](IMPLEMENTATION.md#where-the-state-lives) and
+[commit-by-commit record](IMPLEMENTATION.md#implementation-history).
 
-| Milestone | What we will build | How we will know it works |
+| Milestone | Components | Acceptance check |
 | --- | --- | --- |
 | 1. One request end to end | A demo worker, supervisor with fork/exec/waitpid and TERM-to-KILL shutdown, then a basic proxy | Reach two identifiable workers through one listener. Stop them and verify the supervisor reaps both. |
 | 2. Resource isolation | User, PID, IPC, and UTS namespaces via ctypes and a delegated cgroups v2 subtree with CPU, memory, and PID limits | Inspect the worker's namespace IDs and limits. In a 64 MiB cgroup, attempt a 500 MiB allocation and verify an OOM kill while a sibling keeps answering. |
@@ -39,9 +42,15 @@ Each row is a milestone spanning several small commits. Budget 9 hours daily,
 | 5. Controller failover | Three controllers, term-based election, and reconciliation after leadership changes | Kill the leader under load. Time the election, verify the healthy worker PIDs persist, then scale through the new leader. |
 | 6. Reproducible results | One-command benchmark and architecture diagram | Record host, workload, duration, request counts, errors, and recovery times for each scenario. |
 
-The first implementation commit will cover one demo worker only. A request to
-its loopback endpoint should return its process ID so we can tell replicas apart.
-The supervisor and proxy each get their own later increments.
+## Verification status
+
+The [full suite](explanations/045-perf-final.md) exercised scaling, routing,
+health checks, recovery, leader election and rollouts. The
+[one-command benchmark](explanations/043-perf-benchmarks.md) additionally
+checked a sibling during isolated OOM failures. The namespace probe reached a
+host denial when writing setgroups. Real user, IPC, UTS and PID namespace
+creation remains an open acceptance check. The optional launcher stops
+before starting workers on unsupported hosts.
 
 ## Operating boundaries
 
