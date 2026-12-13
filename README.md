@@ -77,3 +77,14 @@ python3 -m minikube_py.cli status
 These commands persist the requested state in `cluster.db` in the current
 directory. Put `--db /path/to/file` before the action to use another location.
 Use only trusted specs. The command field is an executable argument list.
+
+## Run the node agent
+
+After applying a spec, start `python3 -m minikube_py.agent.run` in the
+same directory. Use the CLI in a second terminal to scale the service.
+The agent models ten 256 MiB buckets with one CPU each. The default run
+has no kernel resource limits. To enable verified limits, use
+`systemd-run --user --wait --pipe --collect --property=Delegate=yes --same-dir python3 -m minikube_py.agent.run --cgroups`.
+Each command must print its loopback port on the first line before logging.
+Stop a foreground agent with Ctrl+C. Scaling a service to zero first lets
+you observe an empty inventory.

@@ -1,0 +1,49 @@
+import argparse
+import fcntl
+import json
+import signal
+import time
+from contextlib import closing
+
+from minikube_py.agent.node import Agent
+from minikube_py.cli import connect, specs
+from minikube_py.controlplane.scheduler import place
+from minikube_py.isolation.cgroup import delegated_root
+
+def publish(db, agent, plan):
+    rows = []
+    for key, bucket in plan.items():
+        worker = agent.workers.get(key)
+        info = dict(name=key[0], slot=key[1], bucket=bucket, ready=False)
+        if worker:
+            info.update(pid=worker.pid, port=worker.port, version=worker.spec["version"],
+                        ready=worker.ready)
+        rows.append(info)
+    with db:
+        db.execute("REPLACE INTO inventory VALUES (1,?,?)", (time.time(), json.dumps(rows)))
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--db", default="cluster.db")
+    parser.add_argument("--cgroups", action="store_true")
+    args = parser.parse_args()
+    with open(args.db + ".lock", "a") as lock, closing(connect(args.db)) as db:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        db.execute("CREATE TABLE IF NOT EXISTS inventory(id INTEGER PRIMARY KEY, updated REAL, data TEXT)")
+        delegation = delegated_root() if args.cgroups else None
+        stopped = []
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            signal.signal(sig, lambda *_: stopped.append(True))
+        with closing(Agent(delegation)) as agent:
+            try:
+                while not stopped:
+                    services = specs(db)
+                    plan = place(services, [(100, 256)] * 10)
+                    agent.reconcile(services, plan)
+                    publish(db, agent, plan)
+                    time.sleep(0.2)
+            finally:
+                publish(db, agent, {})
+
+if __name__ == "__main__":
+    main()

@@ -139,3 +139,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - The loopback recovery command in the report passed ten crash and scale-down cycles. Nine measured replacements averaged 1.185 s, including the first one-second backoff. Both healthy PIDs survived each crash.
 - [Walkthrough](explanations/016-explain-agent.md) and [measurements](explanations/016-perf-agent.md).
 - Next, connect a long-running agent to SQLite and publish inventory.
+
+## 017 — Publish the running inventory
+
+- `python3 -m minikube_py.agent.run --db PATH` with the CLI sequence below reported three, one and zero ready workers. PID 3271685 kept port 35289 until scale-to-zero. An in-memory three-slot snapshot averaged 15.42 µs.
+- [Walkthrough](explanations/017-explain-inventory.md) and [measurements](explanations/017-perf-inventory.md).
+- Next, route requests to the inventory of ready workers.
