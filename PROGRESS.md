@@ -333,3 +333,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `./bench.sh --oom` passed on Linux. The proxy served 1,069 timed requests/s. The rollout had 0 errors in 1,448 GETs, failover 0 in 784 and an abrupt worker crash 5 in 1,189. All ten OOM checks passed.
 - [Walkthrough](explanations/043-explain-benchmarks.md) and [measurements](explanations/043-perf-benchmarks.md).
 - Next, verify the complete suite and document the architecture and its limits.
+
+## 044 — Expose version rollout and local leader fault injection in the CLI
+
+- `python3 -m unittest -v test_cluster test_votes` passed seven tests. CLI rollout completed with zero errors in 1,302 requests. CLI-triggered leader loss reached a new decision in 365 ms with 704 successful GETs through scale-out.
+- [Walkthrough](explanations/044-explain-operator.md) and [measurements](explanations/044-perf-operator.md).
+- Next, document the final system and verify every commit and link.

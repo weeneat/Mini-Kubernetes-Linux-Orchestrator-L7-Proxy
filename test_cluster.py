@@ -74,9 +74,7 @@ class ClusterTest(unittest.TestCase):
             thread = threading.Thread(target=load)
             thread.start()
             try:
-                path = Path(cli[-1]).with_suffix(".json")
-                path.write_text(json.dumps(dict(status(db)["desired"]["demo"], version="v2")))
-                update(db, Namespace(action="apply", file=path))
+                subprocess.check_output(cli + ["rollout", "demo", "v2"])
                 for _ in range(100):
                     time.sleep(0.1)
                     new = {r["pid"] for r in status(db)["inventory"] if r["ready"] and r["version"] == "v2"}
@@ -117,7 +115,8 @@ class ClusterTest(unittest.TestCase):
             for i in range(5000):
                 if i == 10:
                     start = time.monotonic_ns()
-                    peers[leader["pid"]].kill()
+                    self.assertIn(leader["pid"], peers)
+                    subprocess.check_output(cli + ["kill-leader"])
                 with closing(HTTPConnection("127.0.0.1", port, timeout=2)) as client:
                     client.request("GET", "/")
                     with client.getresponse() as reply:

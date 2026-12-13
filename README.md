@@ -161,3 +161,9 @@ memory enforcement inside a delegated service. The optional test deliberately
 triggers OOM kills. Both commands create their own fixtures and exit after cleanup.
 See [one complete run](explanations/043-perf-benchmarks.md) and
 [the résumé draft](PROGRESS.md#résumé-draft).
+
+For a version-only change, run `python3 -m minikube_py.cli rollout demo v2`.
+To deliberately terminate the elected controller in a local test, use
+`python3 -m minikube_py.cli kill-leader` on Linux with PID descriptor support.
+This sends SIGKILL. Watch the term change in status. Restart the terminated
+controller using its original index and port list to restore all three voters.
