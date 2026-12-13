@@ -28,6 +28,7 @@ def main():
     parser.add_argument("--db", default="cluster.db")
     parser.add_argument("--cgroups", action="store_true")
     parser.add_argument("--controlled", action="store_true")
+    parser.add_argument("--namespaces", action="store_true")
     args = parser.parse_args()
     with open(args.db + ".lock", "a") as lock, closing(connect(args.db)) as db:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -37,7 +38,7 @@ def main():
         stopped = []
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda *_: stopped.append(True))
-        with closing(Agent(delegation)) as agent:
+        with closing(Agent(delegation, args.namespaces)) as agent:
             try:
                 while not stopped:
                     if args.controlled:

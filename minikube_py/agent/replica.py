@@ -1,3 +1,4 @@
+import sys
 import os
 import time
 
@@ -5,7 +6,7 @@ from minikube_py.agent.process import spawn, stop
 
 
 class Replica:
-    def __init__(self, spec, bucket, group=None):
+    def __init__(self, spec, bucket, group=None, namespaces=False):
         self.spec = spec
         self.bucket = bucket
         self.group = group
@@ -13,7 +14,10 @@ class Replica:
         self.ready = False
         self.port = None
         self.log = bytearray()
-        self.pid, self.output = spawn(spec["command"], group, merge_stderr=True)
+        command = spec["command"]
+        if namespaces:
+            command = [sys.executable, "-m", "minikube_py.isolation.launch", *command]
+        self.pid, self.output = spawn(command, group, merge_stderr=True)
         os.set_blocking(self.output.fileno(), False)
 
     def drain(self):

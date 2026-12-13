@@ -6,7 +6,8 @@ from minikube_py.isolation.cgroup import create
 
 
 class Agent:
-    def __init__(self, root=None):
+    def __init__(self, root=None, namespaces=False):
+        self.namespaces = namespaces
         self.root = root
         self.workers = {}
         self.health = {}
@@ -19,7 +20,7 @@ class Agent:
         if self.root:
             group = create(self.root, spec["cpu_pct"], spec["mem_mb"], 32)
         try:
-            return Replica(spec, bucket, group)
+            return Replica(spec, bucket, group, self.namespaces)
         except OSError:
             if group:
                 group.rmdir()

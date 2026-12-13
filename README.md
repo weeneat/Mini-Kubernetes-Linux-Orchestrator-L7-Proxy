@@ -142,3 +142,9 @@ All controllers use the same ordered UDP port list on loopback. The first
 two votes can form a majority. CLI status shows the last decision, which
 can outlive the leader. The agent retains its last accepted plan across
 elections. Start the proxy as above. This is a single-host system.
+
+On hosts that pass the namespace probe, the agent accepts `--namespaces`.
+This option runs an outer supervisor and a PID-1 reaper per application.
+The application's local PID can be identical across namespaces. Use the
+agent's host PID and port to identify instances. This host denied user
+mapping, so successful namespace creation remains unverified.

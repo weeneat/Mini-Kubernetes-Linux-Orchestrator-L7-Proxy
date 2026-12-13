@@ -267,3 +267,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - The repeated failover command passed five trials with 3,988 successful GETs, preserving all original PIDs before scaling to four. Mean election observation after warm-up was 419.68 ms.
 - [Walkthrough](explanations/035-explain-failover.md) and [measurements](explanations/035-perf-failover.md).
 - Next, connect namespace isolation to child launch on compatible hosts.
+
+## 036 — Launch optional namespace workers through a reaping init process
+
+- `python3 -m minikube_py.isolation.launch /usr/bin/true` requires a host permitting user maps. EACCES prevented the real exec. With only namespace entry mocked, 90 timed supervisor cycles averaged 3.50 ms. Three additional cycles left the descriptor count unchanged.
+- [Walkthrough](explanations/036-explain-namespace-launch.md) and [measurements](explanations/036-perf-namespace-launch.md).
+- Next, fail startup explicitly when namespace permissions are unavailable and retain an exit regression test.
