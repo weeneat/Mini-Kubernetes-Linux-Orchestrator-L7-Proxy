@@ -50,9 +50,10 @@ health checks, recovery, leader election and rollouts. The
 checked a sibling during isolated OOM failures. A [separate Linux guest
 check](explanations/046-perf-namespace-worker.md) verified user, IPC, UTS and
 PID namespace changes on a real worker, its loopback response and shutdown.
-The development host denied writing setgroups. The agent checks permission
-before starting workers. Combining namespaces and cgroups in one launch
-still needs a host supporting both.
+The [combined guest check](explanations/048-perf-combined.md) also verified
+the agent's replica launcher placed the same worker and both supervisors in
+a limited cgroup and removed it on shutdown. The development host denied
+writing setgroups. The agent checks permission before starting workers.
 
 ## Operating boundaries
 

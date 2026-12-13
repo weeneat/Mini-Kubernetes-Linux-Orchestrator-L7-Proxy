@@ -11,15 +11,21 @@
   sequential GETs during a three-replica rollout.
 - Enforced cgroup v2 resource limits and verified 10 isolated OOM kills under
   a 64 MiB cap while a sibling worker answered every post-failure probe.
-- Implemented rootless Linux process isolation and verified four namespace
-  changes, HTTP service and SIGTERM forwarding across 10 worker launches
-  in a [Linux guest](explanations/046-perf-namespace-worker.md).
+- Combined four Linux namespaces with cgroup v2 limits in a rootless worker
+  launcher. Verified HTTP service, signal propagation and cgroup removal
+  in [four disposable Linux guests](explanations/048-perf-combined.md).
 
 [The first three results](explanations/043-perf-benchmarks.md) come from one
 local run. Abrupt worker death caused 5 failed requests in 1,189 attempts.
 Keep those results separate from planned rollouts and controller failover.
 
 ## Evidence by feature
+
+- Launched the actual replica under a one-CPU quota, 64 MiB memory cap,
+  zero swap and a 16-task limit. Four guest runs found three processes
+  per group, received HTTP 200 from PID 2 and verified removal after TERM
+  ([048](explanations/048-perf-combined.md)). Separately, all ten launches in
+  [046](explanations/046-perf-namespace-worker.md) checked ID mappings.
 
 - Automated an unprivileged namespace check on a temporary Linux VM. Four
   boots passed and five synthetic failure transcripts were rejected
@@ -378,3 +384,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 tools/namespace_vm.py "$KERNEL"` passed in four fresh VMs. Three timed invocations averaged 27.430 s including boot and cleanup. The exit check rejected five synthetic failure cases.
 - [Walkthrough](explanations/047-explain-guest.md) and [measurements](explanations/047-perf-guest.md).
 - Next, exercise a worker with both a delegated cgroup and all four namespaces.
+
+## 048 — Verify namespace and cgroup isolation on the same replica
+
+- `python3 tools/namespace_vm.py "$KERNEL" --combined` passed four fresh boots. Three timed runs averaged 28.350 s including guest setup. The default VM check and all 32 host tests also passed.
+- [Walkthrough](explanations/048-explain-combined.md) and [measurements](explanations/048-perf-combined.md).
+- Next, if extending the isolation tests, check descendant cleanup after a forced supervisor exit.

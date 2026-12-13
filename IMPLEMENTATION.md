@@ -30,6 +30,8 @@ uses a separate delegated user service. The [final test run](explanations/045-pe
 rechecked behavior after the operator commands changed. Exact rates vary.
 The host denied user mapping. In a separate [Linux guest](explanations/046-perf-namespace-worker.md),
 all ten launches served HTTP in four new namespaces and shut down on TERM.
+In [four additional guests](explanations/048-perf-combined.md) the replica
+also ran inside a limited cgroup and released it on shutdown.
 
 ## Where the state lives
 
@@ -449,7 +451,21 @@ QEMU can return zero after a failed test, so the runner also reads the
 unittest summary and the exit code from the serial console. All four boots
 passed. Three timed runs averaged 27.43 seconds from setup through cleanup.
 
-[Walkthrough](explanations/047-explain-guest.md) · [Performance](explanations/047-perf-guest.md)
+[Walkthrough for `0da7669`](explanations/047-explain-guest.md) · [Performance](explanations/047-perf-guest.md)
+
+### 048 · Check both isolation mechanisms on the same replica
+
+Separate probes could succeed even if the agent assigned resources to
+the wrong process. Guest init delegated a fresh cgroup to UID 1000.
+The replica launcher attached its child before exec so both descendants
+inherited the limits. The test found the worker by its innermost PID in
+procfs instead of trusting the order of cgroup members. Four fresh guests
+verified four namespace changes, a PID 2 response, exit status 143 and
+group removal. A complete boot and check averaged 28.35 seconds over three
+timed runs. Locate this revision with
+`git log -1 --diff-filter=A --oneline -- minikube_py/isolation/check_combined.py`.
+
+[Walkthrough](explanations/048-explain-combined.md) · [Performance](explanations/048-perf-combined.md)
 
 ## What to inspect when something fails
 
@@ -465,10 +481,11 @@ passed. Three timed runs averaged 27.43 seconds from setup through cleanup.
 
 ## Limits and next experiments
 
-1. **Exercise combined isolation.** Test both options in one launch on a
-   host with user mapping and delegated cgroups. Check orphan reaping and
-   cleanup of descendants after a forced parent exit. Step 046 verified
-   ordinary signal forwarding. Step 009 exercised cgroups separately.
+1. **Exercise abnormal shutdown under isolation.** Check orphan reaping
+   and cleanup after a forced supervisor exit. Step 048 tested ordinary
+   TERM with both options in a guest. Repeat under native systemd
+   delegation on a machine that permits user mappings before making
+   native startup or density claims.
 2. **Measure concurrent load and tail latency.** Sweep client concurrency,
    rate and body size. Record p50, p95 and p99, idle and peak file descriptors,
    CPU seconds and memory. The current benchmarks use one serial client

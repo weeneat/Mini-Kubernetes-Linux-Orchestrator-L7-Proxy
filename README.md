@@ -78,7 +78,7 @@ compare user, IPC, UTS and PID namespace IDs. If it succeeds, run
 real worker, check its namespace IDs and HTTP response, then verify SIGTERM
 forwarding. This optional test fails on a denied mapping. The development
 host denied writing `/proc/self/setgroups`. The [worker test](explanations/046-perf-namespace-worker.md)
-passed as an ordinary user in a Linux guest. Host cgroups were tested separately.
+passed as an ordinary user in a Linux guest. The host OOM checks ran separately.
 
 ### Reproduce the namespace check in a guest
 
@@ -109,6 +109,15 @@ runner builds a temporary RAM filesystem and boots with two emulated CPUs,
 one passing test and `GUEST EXIT 0`. Slow emulation can exceed the worker's
 15-second startup deadline or the 120-second VM timeout. See the
 [runner walkthrough](explanations/047-explain-guest.md) for details.
+
+To test **both isolation mechanisms on the same worker**, run
+`python3 tools/namespace_vm.py "$KERNEL" --combined`. This also needs cgroup
+v2 CPU, memory, swap and PID controls in the guest kernel. Guest init
+delegates a fresh scope to UID 1000. The test uses the agent's replica
+launcher, reads the worker's four namespace IDs via procfs, checks HTTP
+and confirms the worker cgroup disappears on shutdown. It allows 20 seconds
+for startup. A successful run prints `check_combined.CombinedIsolation`
+in the test name. The host's cgroups and namespace settings are untouched.
 
 ## Record desired state
 
