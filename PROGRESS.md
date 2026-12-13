@@ -159,3 +159,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_worker test_process test_proxy test_health test_spec test_scheduler` passed 10 tests in 3.951 s. Three-slot in-memory status averaged 9.28 µs.
 - [Walkthrough](explanations/019-explain-status.md) and [measurements](explanations/019-perf-status.md).
 - Next, parse and validate HTTP/1.1 message boundaries.
+
+## 020 — Validate HTTP framing and remove connection-specific fields
+
+- `python3 -m unittest test_framing` rejected ambiguous framing. Additional checks preserved a seven-byte length and recognized chunked encoding. Parsing a four-field header averaged 9.95 µs.
+- [Walkthrough](explanations/020-explain-headers.md) and [measurements](explanations/020-perf-headers.md).
+- Next, stream fixed and chunked bodies with bounded reads.
