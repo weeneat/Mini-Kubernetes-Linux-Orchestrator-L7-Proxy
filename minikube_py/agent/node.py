@@ -10,6 +10,7 @@ class Agent:
         self.root = root
         self.workers = {}
         self.health = {}
+        self.retiring = {}
 
     def launch(self, spec, bucket):
         group = None
@@ -29,7 +30,7 @@ class Agent:
             if worker.poll() is not None:
                 record.crashed()
             elif key not in desired:
-                worker.terminate()
+                self.retire(key[0], worker)
             elif record.check(worker):
                 worker.terminate()
                 record.crashed()
@@ -43,5 +44,21 @@ class Agent:
             if time.monotonic() >= record.retry_at:
                 self.workers[key] = self.launch(services[key[0]], plan[key])
 
+    def retire(self, name, worker):
+        self.retiring[worker.pid] = (name, worker, time.monotonic())
+
+    def drain(self, traffic):
+        for pid, (name, worker, since) in list(self.retiring.items()):
+            seen, held = traffic.get(name, (0, []))
+            acknowledged = since <= seen <= time.monotonic() and worker.port not in held
+            if worker.poll() is None:
+                if not acknowledged and time.monotonic() - since < 9:
+                    continue
+                worker.terminate()
+            del self.retiring[pid]
+
     def close(self):
         self.reconcile({}, {})
+        for _, worker, _ in self.retiring.values():
+            worker.terminate()
+        self.retiring.clear()

@@ -38,6 +38,8 @@ def main():
                 while not stopped:
                     services = specs(db)
                     plan = place(services, [(100, 256)] * 10)
+                    rows = db.execute("SELECT name,seen,ports FROM traffic")
+                    agent.drain({n: (seen, json.loads(ports)) for n, seen, ports in rows})
                     agent.reconcile(services, plan)
                     publish(db, agent, plan)
                     time.sleep(0.2)

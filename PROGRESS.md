@@ -213,3 +213,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_proxy test_framing` passed nine checks. Two clients shared one backend connection in all 50 benchmark trials. Timed two-request fixtures averaged about 2.11 ms.
 - [Walkthrough](explanations/027-explain-pool.md) and [measurements](explanations/027-perf-pool.md).
 - Next, coordinate proxy withdrawal and in-flight request draining.
+
+## 028 — Wait for proxy withdrawal before stopping a replica
+
+- `python3 -m unittest -v test_cluster test_proxy test_drain` passed eight checks. A three-port SQLite acknowledgement averaged 262 µs.
+- [Walkthrough](explanations/028-explain-drain.md) and [measurements](explanations/028-perf-drain.md).
+- Next, surge one worker and promote it only after readiness.
