@@ -6,6 +6,9 @@
   4,500 timed responses at 3,044 requests/s with zero status or PID errors
   using one serial client and a fresh TCP connection per request ([003](explanations/003-perf-worker.md)).
 
+- Implemented fork/exec worker startup and verified signal exit status and
+  child reaping on Linux ([004](explanations/004-perf-process.md)).
+
 ## Commit history
 
 The signed originals remain on `backup/pre-codex`. Adding coauthor trailers
@@ -34,3 +37,14 @@ were empty and `git verify-commit 77c760d 0936230` passed.
   47.42% below the worker CPU model and 5.47% below the practical target.
 - Next, launch this worker via fork/exec and confirm the parent can reap it
   with waitpid. Leave escalation and proxying to separate commits.
+
+## 004 — Launch and reap a child
+
+- Launch with fork and exec, redirect stdout to a pipe and wait for the exact
+  child PID. This keeps one worker's exit status separate from its siblings.
+- `python3 -m unittest -v test_process` passed in 0.070 s. The child returned a
+  valid port, exited on SIGTERM and could not be reaped twice.
+- [Benchmark and bytecode](explanations/004-perf-process.md) cover 900 measured
+  launches of `/usr/bin/true` averaging 1.115 ms, 19.12% above the modeled
+  floor and 3.45% above the short-run target. These timings exclude worker imports.
+- Next, bound graceful shutdown and test escalation for an unresponsive child.
