@@ -239,3 +239,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest test_votes` passed. A file-backed reopen rejected a second choice. A repeated in-memory vote averaged 6.72 µs.
 - [Walkthrough](explanations/031-explain-votes.md) and [measurements](explanations/031-perf-votes.md).
 - Next, derive a placement decision only from a majority in the current term.
+
+## 032 — Fence placement decisions by term and service specification
+
+- The in-memory check in the report rejected a minority, a changed spec and an older term. A full publish and read of three slots averaged 90.38 µs.
+- [Walkthrough](explanations/032-explain-decisions.md) and [measurements](explanations/032-perf-decisions.md).
+- Next, exchange election requests and heartbeat acknowledgements over loopback.
