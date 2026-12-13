@@ -40,6 +40,7 @@ async def exchange(client, reply, routes, state):
         protocol, code, *_ = status.split(b" ")
         if protocol not in (b"HTTP/1.0", b"HTTP/1.1") or not code.isdigit() or len(code) != 3 or not 200 <= int(code) <= 599:
             raise ValueError("unsupported upstream status")
+        state.failed = int(code) >= 500
         state.error = None
         reply.write(head(status, fields))
         await reply.drain()
@@ -50,7 +51,7 @@ async def exchange(client, reply, routes, state):
 
 
 async def handle(client, reply, routes, timeout):
-    state = SimpleNamespace(error=400, port=None)
+    state = SimpleNamespace(error=400, port=None, failed=True)
     try:
         await asyncio.wait_for(exchange(client, reply, routes, state), timeout)
     except (OSError, EOFError, ValueError, asyncio.LimitOverrunError, asyncio.TimeoutError) as error:
@@ -59,7 +60,7 @@ async def handle(client, reply, routes, timeout):
             reply.write(head(f"HTTP/1.1 {code} Error".encode(), []))
     finally:
         if state.port is not None:
-            routes.finish(state.port)
+            routes.finish(state.port, state.failed and state.error != 400)
         reply.close()
 
 

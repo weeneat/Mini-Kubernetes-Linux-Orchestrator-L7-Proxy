@@ -52,3 +52,17 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(buckets.allow("a"))
             clock.return_value = 0.5
             self.assertTrue(buckets.allow("a"))
+
+    def test_half_open(self):
+        from unittest.mock import patch
+        routes = Routes()
+        routes.update([8001])
+        with patch("minikube_py.proxy.routing.monotonic", return_value=0) as clock:
+            for error in (True, False, True, False, True):
+                routes.finish(routes.choose({}), error)
+            self.assertIsNone(routes.choose({}))
+            clock.return_value = 2
+            self.assertEqual(routes.choose({}), 8001)
+            self.assertIsNone(routes.choose({}))
+            routes.finish(8001)
+            self.assertEqual(routes.choose({}), 8001)

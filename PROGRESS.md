@@ -199,3 +199,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_proxy` passed five tests. At two requests/s the next token arrived at 500 ms. A repeated bucket lookup and admission decision averaged 618 ns.
 - [Walkthrough](explanations/025-explain-rate.md) and [measurements](explanations/025-perf-rate.md).
 - Next, open a circuit after repeated backend failures.
+
+## 026 — Suspend failing backends and admit one recovery probe
+
+- `python3 -m unittest -v test_cluster test_proxy` passed six tests. Three failures in five opened a circuit and only one probe entered at two seconds. A healthy three-port selection and release averaged 1.92 µs.
+- [Walkthrough](explanations/026-explain-circuit.md) and [measurements](explanations/026-perf-circuit.md).
+- Next, reuse a limited number of healthy HTTP/1.1 backend connections.

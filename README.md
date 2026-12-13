@@ -111,3 +111,6 @@ round robin when the header is missing.
 
 Use `--rate 100` for 100 requests per second per client IP with a 100-request
 burst. Zero disables the limit. Local clients sharing 127.0.0.1 share a budget.
+
+The proxy suspends a backend after at least three failures in its latest
+five outcomes. After two seconds it permits a single recovery attempt.
