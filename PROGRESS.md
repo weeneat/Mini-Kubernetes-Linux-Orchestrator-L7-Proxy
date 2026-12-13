@@ -105,3 +105,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_scheduler` passed two tests. Planning four replicas across two buckets averaged 5.40 µs. One API replica remained pending due to anti-affinity.
 - [Walkthrough](explanations/011-explain-placement.md) and [measurements](explanations/011-perf-placement.md).
 - Next, validate a JSON service spec before persistence.
+
+## 012 — Validate service specifications
+
+- `python3 -m unittest -v test_spec test_scheduler` passed four tests including seven malformed inputs. The demo matched the validated fixture. Validation averaged 4.04 µs.
+- [Walkthrough](explanations/012-explain-spec.md) and [measurements](explanations/012-perf-spec.md).
+- Next, persist specs and expose apply, scale and status via SQLite.

@@ -1,0 +1,5 @@
+{
+  "name": "demo", "version": "v1", "replicas": 3,
+  "command": ["python3", "-m", "minikube_py.demo_svc.worker"],
+  "cpu_pct": 25, "mem_mb": 64, "readiness": "/"
+}
