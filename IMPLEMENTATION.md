@@ -28,7 +28,8 @@ the same interface exposed very different types of failure.
 The first four scenarios use a serial client on loopback. The memory test
 uses a separate delegated user service. The [final test run](explanations/045-perf-final.md)
 rechecked behavior after the operator commands changed. Exact rates vary.
-Namespace creation remains unverified on this host.
+The host denied user mapping. In a separate [Linux guest](explanations/046-perf-namespace-worker.md),
+all ten launches served HTTP in four new namespaces and shut down on TERM.
 
 ## Where the state lives
 
@@ -419,13 +420,25 @@ zero errors across 1,302 GETs in its own run.
 
 ### 045 · Review the implementation and the evidence
 
-The closing documentation commit adds this guide and reconciles the design
+This documentation commit added the guide and reconciled the design
 with the actual code. Its own hash can be resolved with
 `git log -1 --diff-filter=A --oneline -- IMPLEMENTATION.md`. All 32 tests
 passed on CPython 3.14.4. A grammar check used Python 3.10 rules on all 36
 Python files. Runtime compatibility on 3.10 still needs its own test run.
 
-[Walkthrough](explanations/045-explain-final.md) · [Performance](explanations/045-perf-final.md)
+[Walkthrough for `7aac717`](explanations/045-explain-final.md) · [Performance](explanations/045-perf-final.md)
+
+### 046 · Exercise a real namespace boundary and propagate SIGTERM
+
+The development host denied UID mapping, so a disposable guest ran the
+launcher under UID 1000. Recording the four namespace links from inside
+the serving process connected them to the PID 2 response. The first test
+exposed a bug that the earlier normal-exit check missed. Exiting with
+−15 wrapped to 241. Both supervisors now translate a signal to 128 plus
+its number, keeping ordinary exit values intact. All ten cycles passed.
+Emulated startup times cannot predict native worker throughput.
+
+[Walkthrough](explanations/046-explain-namespace-worker.md) · [Performance](explanations/046-perf-namespace-worker.md)
 
 ## What to inspect when something fails
 
@@ -441,10 +454,10 @@ Python files. Runtime compatibility on 3.10 still needs its own test run.
 
 ## Limits and next experiments
 
-1. **Run the isolation checks on a compatible host.** Verify all four namespace
-   links on a real worker. Test signal forwarding, orphan reaping and cleanup
-   of descendants after a forced parent exit. The namespace denial here
-   leaves these kernel behaviors open. Cgroup enforcement passed separately.
+1. **Exercise combined isolation.** Test both options in one launch on a
+   host with user mapping and delegated cgroups. Check orphan reaping and
+   cleanup of descendants after a forced parent exit. Step 046 verified
+   ordinary signal forwarding. Step 009 exercised cgroups separately.
 2. **Measure concurrent load and tail latency.** Sweep client concurrency,
    rate and body size. Record p50, p95 and p99, idle and peak file descriptors,
    CPU seconds and memory. The current benchmarks use one serial client

@@ -73,9 +73,12 @@ It deliberately triggers ten isolated OOM kills, one at a time, in fresh
 the kernel counter or the surviving sibling's PID differs from expectation.
 
 Run `python3 -m minikube_py.isolation.namespaces` in a fresh process to
-compare user, IPC, UTS and PID namespace IDs. This host denied writing
-`/proc/self/setgroups`. Treat that result as an unmet prerequisite.
-The worker launcher currently provides cgroup limits when passed a group.
+compare user, IPC, UTS and PID namespace IDs. If it succeeds, run
+`python3 -m unittest -v minikube_py.isolation.check_namespaces` to launch a
+real worker, check its namespace IDs and HTTP response, then verify SIGTERM
+forwarding. This optional test fails on a denied mapping. The development
+host denied writing `/proc/self/setgroups`. The [worker test](explanations/046-perf-namespace-worker.md)
+passed as an ordinary user in a Linux guest. Host cgroups were tested separately.
 
 ## Record desired state
 
@@ -155,8 +158,8 @@ elections. Start the proxy as above. This is a single-host system.
 On hosts that pass the namespace probe, the agent accepts `--namespaces`.
 This option runs an outer supervisor and a PID-1 reaper per application.
 The application's local PID can be identical across namespaces. Use the
-agent's host PID and port to identify instances. This host denied user
-mapping, so successful namespace creation remains unverified.
+outer supervisor's host PID and the worker port from the agent's inventory
+to distinguish instances.
 
 Each active slot keeps up to 64 KiB of combined output in memory and
 writes the latest snapshot to `cluster.db.logs/SERVICE-SLOT.log`. The log

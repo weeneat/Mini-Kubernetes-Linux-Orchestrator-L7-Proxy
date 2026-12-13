@@ -47,10 +47,12 @@ Each milestone spans several small commits. The study budget is 9 hours daily,
 The [full suite](explanations/045-perf-final.md) exercised scaling, routing,
 health checks, recovery, leader election and rollouts. The
 [one-command benchmark](explanations/043-perf-benchmarks.md) additionally
-checked a sibling during isolated OOM failures. The namespace probe reached a
-host denial when writing setgroups. Real user, IPC, UTS and PID namespace
-creation remains an open acceptance check. The optional launcher stops
-before starting workers on unsupported hosts.
+checked a sibling during isolated OOM failures. A [separate Linux guest
+check](explanations/046-perf-namespace-worker.md) verified user, IPC, UTS and
+PID namespace changes on a real worker, its loopback response and shutdown.
+The development host denied writing setgroups. The agent checks permission
+before starting workers. Combining namespaces and cgroups in one launch
+still needs a host supporting both.
 
 ## Operating boundaries
 

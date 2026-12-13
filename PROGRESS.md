@@ -11,12 +11,20 @@
   sequential GETs during a three-replica rollout.
 - Enforced cgroup v2 resource limits and verified 10 isolated OOM kills under
   a 64 MiB cap while a sibling worker answered every post-failure probe.
+- Implemented rootless Linux process isolation and verified four namespace
+  changes, HTTP service and SIGTERM forwarding across 10 worker launches
+  in a [Linux guest](explanations/046-perf-namespace-worker.md).
 
-[Reproducible evidence](explanations/043-perf-benchmarks.md) comes from one
+[The first three results](explanations/043-perf-benchmarks.md) come from one
 local run. Abrupt worker death caused 5 failed requests in 1,189 attempts.
 Keep those results separate from planned rollouts and controller failover.
 
 ## Evidence by feature
+
+- Fixed SIGTERM exit reporting from 241 to 143. Verified the worker ran as
+  PID 2 with parent PID 1 in separate user, IPC, UTS and PID namespaces.
+  The host denied user mapping. [046](explanations/046-perf-namespace-worker.md)
+  records native supervision and emulated worker timings separately.
 
 - Measured abrupt worker recovery under HTTP load with 23 failed GETs in 5,843 attempts across five crashes. Four timed replacements averaged 1.291 s including retry delay ([038](explanations/038-perf-crash.md)).
 
@@ -353,3 +361,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
   plus 5 errors in 1,204 GETs during abrupt worker loss.
 - Next open check, on a compatible Linux host, is real user, IPC, UTS and PID
   namespace creation. This host denied setgroups. Cgroup enforcement passed.
+
+## 046 — Verify a namespaced HTTP worker and fix signal exit status
+
+- `python3 -m unittest -v test_namespace` passed both host tests. In a disposable Linux guest, all 10 calls to `WorkerIsolation("test_worker").test_worker()` verified four new namespace IDs, HTTP 200 from PID 2 and exit 143. The original launcher reported 241.
+- [Walkthrough](explanations/046-explain-namespace-worker.md) and [measurements](explanations/046-perf-namespace-worker.md).
+- Next, make the disposable guest check reproducible without changing host policy.

@@ -9,7 +9,8 @@ def supervise(child):
     while True:
         pid, status = os.waitpid(-1, 0)
         if pid == child:
-            return os.waitstatus_to_exitcode(status)
+            code = os.waitstatus_to_exitcode(status)
+            return code if code >= 0 else 128 - code
 
 def main(command):
     enter()
