@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Connected live SQLite inventory to an asynchronous proxy and verified one listener across 3→1→0 replica changes in 36 loopback checks ([018](explanations/018-perf-discovery.md)).
+
 - Built a self-healing agent that preserved both healthy workers in 10 three-replica crash trials. Recovery averaged 1.185 s across nine timed trials with a one-second restart delay ([016](explanations/016-perf-agent.md)).
 
 - Built a SQLite-backed Python CLI for validated service definitions and atomic replica-count changes ([013](explanations/013-perf-store.md)).
@@ -145,3 +147,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m minikube_py.agent.run --db PATH` with the CLI sequence below reported three, one and zero ready workers. PID 3271685 kept port 35289 until scale-to-zero. An in-memory three-slot snapshot averaged 15.42 µs.
 - [Walkthrough](explanations/017-explain-inventory.md) and [measurements](explanations/017-perf-inventory.md).
 - Next, route requests to the inventory of ready workers.
+
+## 018 — Route to fresh ready workers
+
+- The CLI, agent and proxy commands in README passed 36 loopback checks on port 41121 across scales 3, 1 and 0. The proxy returned three distinct PIDs, one retained PID, then 503. Reading a three-port snapshot averaged 151 µs.
+- [Walkthrough](explanations/018-explain-discovery.md) and [measurements](explanations/018-perf-discovery.md).
+- Next, expose live slot status in the CLI and retain a repeatable integration check.

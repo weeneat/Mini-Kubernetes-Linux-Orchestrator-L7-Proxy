@@ -88,3 +88,12 @@ has no kernel resource limits. To enable verified limits, use
 Each command must print its loopback port on the first line before logging.
 Stop a foreground agent with Ctrl+C. Scaling a service to zero first lets
 you observe an empty inventory.
+
+## Serve traffic from the live inventory
+
+Start the node agent, then in another terminal use
+`python3 -m minikube_py.proxy.run demo --port 8080`. After the first refresh
+run `curl -i http://127.0.0.1:8080/`. Repeat after changing the replica count.
+The listener stays bound. It returns 503 when no worker is ready or the
+inventory is at least three seconds old. Allow time for the agent and proxy
+to refresh. Stop the proxy with Ctrl+C.
