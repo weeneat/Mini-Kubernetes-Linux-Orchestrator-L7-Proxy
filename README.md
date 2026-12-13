@@ -60,3 +60,8 @@ systemd-run --user --wait --pipe --collect --property=Delegate=yes --same-dir --
 It deliberately triggers ten isolated OOM kills, one at a time, in fresh
 64 MiB groups. Each child joins its group before exec. The check fails if
 the kernel counter or the surviving sibling's PID differs from expectation.
+
+Run `python3 -m minikube_py.isolation.namespaces` in a fresh process to
+compare user, IPC, UTS and PID namespace IDs. This host denied writing
+`/proc/self/setgroups`. Treat that result as an unmet prerequisite.
+The worker launcher currently provides cgroup limits when passed a group.

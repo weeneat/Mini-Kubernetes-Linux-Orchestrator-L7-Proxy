@@ -91,3 +91,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - The delegated command in the report passed 10 of 10 trials. Each confirmed one kernel OOM kill and a successful GET from the original sibling PID. Mean launch-to-reap time after warm-up was 87.60 ms.
 - [Walkthrough](explanations/009-explain-oom.md) and [measurements](explanations/009-perf-oom.md).
 - Next, test the rootless namespace setup independently.
+
+## 010 — Check rootless namespace prerequisites
+
+- `python3 -m minikube_py.isolation.namespaces` returned exit 1 on this host with EACCES on /proc/self/setgroups. A mock checked mapping order. Reading the four existing IDs averaged 8.41 µs. Successful isolation remains unverified.
+- [Walkthrough](explanations/010-explain-namespaces.md) and [measurements](explanations/010-perf-namespaces.md).
+- Next, implement CPU and memory placement independently of host permissions.
