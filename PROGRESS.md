@@ -1,13 +1,36 @@
 # Project record
 
+## Résumé evidence
+
+- Built a Python HTTP worker and Linux loopback benchmark that verified
+  4,500 timed responses at 3,044 requests/s with zero status or PID errors
+  using one serial client and a fresh TCP connection per request ([003](explanations/003-perf-worker.md)).
+
+## Commit history
+
+The signed originals remain on `backup/pre-codex`. Adding coauthor trailers
+changed `04a855e` to `77c760d` and `a99e9c7` to `0936230`. Both tree diffs
+were empty and `git verify-commit 77c760d 0936230` passed.
+
 ## 001 — Design and repository setup
 
 - Completed the single-host design, component responsibilities, and acceptance checks.
 - Verify this milestone with `git show --stat ':/Record the orchestrator design'`.
-- Résumé draft (design work) — Designed a Python process orchestrator for Linux and defined tests for worker isolation, controller failover, and HTTP availability during rolling updates.
-- Implementation and benchmark results are pending. Next commit: serve a worker PID over loopback HTTP and verify the response.
+- [Performance record](explanations/001-perf-design.md) covers the design-only tree. Next came the performance workflow.
 
 ## 002 — Performance walkthrough command
 
 - Registered standalone `perf` for performance analysis and Python disassembly.
 - `git ls-files '*.py'` returned no paths. The loopback worker is still the next implementation commit.
+- [Performance record](explanations/002-perf-workflow.md) covers the documentation change.
+
+## 003 — Identify a worker over HTTP
+
+- A kernel-assigned loopback port avoids collisions between concurrent workers.
+  The child prints it after listening. A PID lets the test detect misrouting.
+- `python3 -m unittest -v test_worker` passed in 1.578 s on Linux. All 100
+  warm-up and 4,500 measured GETs matched the child PID and HTTP 200.
+- [Timings and disassembly](explanations/003-perf-worker.md) show 3,044 requests/s,
+  47.42% below the worker CPU model and 5.47% below the practical target.
+- Next, launch this worker via fork/exec and confirm the parent can reap it
+  with waitpid. Leave escalation and proxying to separate commits.

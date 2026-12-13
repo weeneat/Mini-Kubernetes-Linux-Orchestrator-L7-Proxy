@@ -1,0 +1,20 @@
+import os
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+class Worker(BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = f"{os.getpid()}\n".encode("ascii")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format, *args):
+        pass  # Keep per-request logs out of the demo benchmark.
+
+if __name__ == "__main__":
+    with HTTPServer(("127.0.0.1", 0), Worker) as server:
+        print(server.server_port, flush=True)
+        server.serve_forever()
