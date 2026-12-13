@@ -152,3 +152,12 @@ mapping, so successful namespace creation remains unverified.
 Each active slot keeps up to 64 KiB of combined output in memory and
 writes the latest snapshot to `cluster.db.logs/SERVICE-SLOT.log`. The log
 directory follows the database filename. Old slot files persist after scale-down.
+
+## Benchmark the local system
+
+Run `./bench.sh` for the two-worker workload, controlled rollout, abrupt
+worker loss and controller failover. Run `./bench.sh --oom` to also test
+memory enforcement inside a delegated service. The optional test deliberately
+triggers OOM kills. Both commands create their own fixtures and exit after cleanup.
+See [one complete run](explanations/043-perf-benchmarks.md) and
+[the résumé draft](PROGRESS.md#résumé-draft).

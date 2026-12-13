@@ -1,6 +1,22 @@
 # Project record
 
-## Résumé evidence
+## Résumé draft
+
+- Built a single-host Python orchestrator with SQLite desired state, Linux
+  process supervision and three local controllers. Preserved all
+  three worker PIDs through leader failover and scaled to four with 784
+  successful loopback GETs during the test.
+- Implemented an epoll-backed HTTP proxy with consistent hashing, circuit
+  breakers and readiness-gated draining. Recorded zero failures in 1,448
+  sequential GETs during a three-replica rollout.
+- Enforced cgroup v2 resource limits and verified 10 isolated OOM kills under
+  a 64 MiB cap while a sibling worker answered every post-failure probe.
+
+[Reproducible evidence](explanations/043-perf-benchmarks.md) comes from one
+local run. Abrupt worker death caused 5 failed requests in 1,189 attempts.
+Keep those results separate from planned rollouts and controller failover.
+
+## Evidence by feature
 
 - Measured abrupt worker recovery under HTTP load with 23 failed GETs in 5,843 attempts across five crashes. Four timed replacements averaged 1.291 s including retry delay ([038](explanations/038-perf-crash.md)).
 
@@ -311,3 +327,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_logs test_drain` passed eight checks, including two complete buffer turnovers. A 64 KiB snapshot averaged 156 µs on temporary storage.
 - [Walkthrough](explanations/042-explain-logs.md) and [measurements](explanations/042-perf-logs.md).
 - Next, package the repeatable scenarios behind one benchmark command.
+
+## 043 — Run reproducible traffic and failure benchmarks with one command
+
+- `./bench.sh --oom` passed on Linux. The proxy served 1,069 timed requests/s. The rollout had 0 errors in 1,448 GETs, failover 0 in 784 and an abrupt worker crash 5 in 1,189. All ten OOM checks passed.
+- [Walkthrough](explanations/043-explain-benchmarks.md) and [measurements](explanations/043-perf-benchmarks.md).
+- Next, verify the complete suite and document the architecture and its limits.
