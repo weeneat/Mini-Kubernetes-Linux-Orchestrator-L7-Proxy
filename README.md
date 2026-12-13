@@ -42,3 +42,11 @@ with `git log -1 --diff-filter=A -- explanations/005-explain-shutdown.md`,
 substituting the path you want. Ask for `explain` for a fresh walkthrough
 or send `perf` alone to repeat the analysis. The learning budget is nine
 hours a day, every day.
+
+## Check isolation prerequisites
+
+In a systemd user session run
+`systemd-run --user --wait --pipe --collect --property=Delegate=yes --same-dir python3 -m minikube_py.isolation.cgroup`.
+This prepares a dedicated service, reads back limits for an empty worker
+group and removes it. It needs cgroups v2 with CPU, memory, swap and PID
+controls. Run these checks as an ordinary user.

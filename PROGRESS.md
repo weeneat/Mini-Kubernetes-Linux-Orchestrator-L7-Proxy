@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Configured and verified cgroup v2 CPU, memory, swap and task limits in 200 delegated worker group cycles ([008](explanations/008-perf-cgroup.md)).
+
 - Built an epoll-backed Python proxy and verified round-robin routing across
   two workers at 1,038 requests/s with zero errors in 900 timed local GETs
   while a separate client held an incomplete request ([007](explanations/007-perf-two-workers.md)).
@@ -75,3 +77,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m minikube_py.bench` verified 920 alternating PID responses on EpollSelector while a partial request stayed open. The timed 900 reached 1,038 requests/s with zero errors. ExitStack stopped and reaped both workers.
 - [Walkthrough](explanations/007-explain-two-workers.md) and [measurements](explanations/007-perf-two-workers.md).
 - Next, validate the delegated cgroup path and limits before launching isolated workers.
+
+## 008 — Create a bounded worker cgroup
+
+- The delegated systemd run in the report passed 200 create, read-back and delete cycles. The 180 measured cycles averaged 566 µs. The sandbox rejected preparation with missing controllers.
+- [Walkthrough](explanations/008-explain-cgroup.md) and [measurements](explanations/008-perf-cgroup.md).
+- Next, attach a child before exec and verify memory isolation with a live sibling.
