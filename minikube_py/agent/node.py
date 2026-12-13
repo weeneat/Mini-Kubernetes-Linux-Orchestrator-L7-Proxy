@@ -7,7 +7,8 @@ from minikube_py.isolation.cgroup import create
 
 
 class Agent:
-    def __init__(self, root=None, namespaces=False):
+    def __init__(self, root=None, namespaces=False, logs=None):
+        self.logs = logs
         self.namespaces = namespaces
         self.root = root
         self.workers = {}
@@ -16,12 +17,15 @@ class Agent:
         self.candidate = None
         self.roll_health = Health()
 
-    def launch(self, spec, bucket):
+    def launch(self, key, spec, bucket):
         group = None
         if self.root:
             group = create(self.root, spec["cpu_pct"], spec["mem_mb"], 32)
         try:
-            return Replica(spec, bucket, group, self.namespaces)
+            worker = Replica(spec, bucket, group, self.namespaces)
+            if self.logs:
+                worker.log_path = self.logs / f"{key[0]}-{key[1]}.log"
+            return worker
         except OSError:
             if group:
                 group.rmdir()
@@ -47,7 +51,7 @@ class Agent:
         for key in sorted(desired - self.workers.keys()):
             record = self.health.setdefault(key, Health())
             if time.monotonic() >= record.retry_at:
-                self.workers[key] = self.launch(services[key[0]], plan[key])
+                self.workers[key] = self.launch(key, services[key[0]], plan[key])
 
         self.roll(services, plan)
 
@@ -75,7 +79,7 @@ class Agent:
             spec = services[key[0]]
             current.bucket = plan[key]
             if current.spec != dict(spec, replicas=current.spec["replicas"]):
-                self.candidate = key, self.launch(spec, plan[key])
+                self.candidate = key, self.launch(key, spec, plan[key])
                 return
 
     def retire(self, name, worker):

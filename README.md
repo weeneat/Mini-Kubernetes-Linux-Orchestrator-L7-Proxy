@@ -148,3 +148,7 @@ This option runs an outer supervisor and a PID-1 reaper per application.
 The application's local PID can be identical across namespaces. Use the
 agent's host PID and port to identify instances. This host denied user
 mapping, so successful namespace creation remains unverified.
+
+Each active slot keeps up to 64 KiB of combined output in memory and
+writes the latest snapshot to `cluster.db.logs/SERVICE-SLOT.log`. The log
+directory follows the database filename. Old slot files persist after scale-down.

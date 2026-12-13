@@ -305,3 +305,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_process` passed eight tests. The real crash was observed after 4.62 ms in this run. A signal setup, launch, wake and reap cycle averaged 1.49 ms.
 - [Walkthrough](explanations/041-explain-events.md) and [measurements](explanations/041-perf-events.md).
 - Next, retain bounded log snapshots and separate startup parsing from log rotation.
+
+## 042 — Persist the last 64 KiB per worker slot and protect port discovery
+
+- `python3 -m unittest -v test_cluster test_logs test_drain` passed eight checks, including two complete buffer turnovers. A 64 KiB snapshot averaged 156 µs on temporary storage.
+- [Walkthrough](explanations/042-explain-logs.md) and [measurements](explanations/042-perf-logs.md).
+- Next, package the repeatable scenarios behind one benchmark command.

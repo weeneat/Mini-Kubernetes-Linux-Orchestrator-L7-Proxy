@@ -1,6 +1,8 @@
-import sys
 import os
+import sys
+import tempfile
 import time
+from pathlib import Path
 
 from minikube_py.agent.process import spawn, stop
 
@@ -14,6 +16,8 @@ class Replica:
         self.ready = False
         self.port = None
         self.log = bytearray()
+        self.log_path = None
+        self.announcing = True
         command = spec["command"]
         if namespaces:
             command = [sys.executable, "-m", "minikube_py.isolation.launch", *command]
@@ -24,11 +28,24 @@ class Replica:
         data = self.output.read1(65536)
         if data:
             self.log.extend(data)
-            if self.port is None and b"\n" in self.log:
+            if self.announcing and (b"\n" in self.log or len(self.log) > 5):
+                self.announcing = False
                 line = self.log.partition(b"\n")[0]
                 if len(line) <= 5 and line.isdigit() and 0 < int(line) <= 65535:
                     self.port = int(line)
             del self.log[:-65536]
+            if self.log_path:
+                self.save_log()
+
+    def save_log(self):
+        try:
+            with tempfile.TemporaryDirectory(dir=self.log_path.parent) as directory:
+                snapshot = Path(directory) / "snapshot"
+                snapshot.write_bytes(self.log)
+                snapshot.replace(self.log_path)
+        except OSError as error:
+            print(f"log persistence disabled for {self.pid}: {error}", file=sys.stderr)
+            self.log_path = None
 
     def poll(self):
         self.drain()

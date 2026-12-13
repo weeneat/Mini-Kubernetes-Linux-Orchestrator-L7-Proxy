@@ -6,6 +6,7 @@ import json
 import signal
 import time
 from contextlib import closing
+from pathlib import Path
 
 from minikube_py.agent.events import child_events
 from minikube_py.agent.node import Agent
@@ -42,10 +43,12 @@ def main():
         initialize(db)
         accepted = ({}, {})
         delegation = delegated_root() if args.cgroups else None
+        logs = Path(args.db + ".logs")
+        logs.mkdir(mode=0o700, exist_ok=True)
         stopped = []
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda *_: stopped.append(True))
-        with child_events() as wait, closing(Agent(delegation, args.namespaces)) as agent:
+        with child_events() as wait, closing(Agent(delegation, args.namespaces, logs)) as agent:
             try:
                 while not stopped:
                     if args.controlled:
