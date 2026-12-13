@@ -59,3 +59,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
   2.11% over the ideal floor and 0.26% over the practical target.
   [Walkthrough](explanations/005-explain-shutdown.md) covers cleanup races.
 - Next, relay a request through a nonblocking loopback proxy.
+
+## 006 — Serve one GET per proxy connection
+
+- `python3 -m unittest -v test_proxy` passed in 0.010 s. With no ready backend the listener returned 503. The in-memory path averaged 16.33 µs including event-loop dispatch.
+- [Walkthrough](explanations/006-explain-relay.md) and [measurements](explanations/006-perf-relay.md).
+- Next, check two real worker PIDs behind one port with a stalled client.
