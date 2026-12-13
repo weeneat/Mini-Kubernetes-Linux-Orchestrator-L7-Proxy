@@ -119,3 +119,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - Using `python3 -m minikube_py.cli --db "$db"` with `apply demo.json`, `scale demo 2`, `scale demo -1` and `status` in order, the invalid update failed and a new process still read 2. Repeated local apply averaged 140.40 µs.
 - [Walkthrough](explanations/013-explain-store.md) and [measurements](explanations/013-perf-store.md).
 - Next, track the lifetime and output of agent-owned workers.
+
+## 014 — Observe worker output without blocking
+
+- Ten local child checks recovered port 43000, retained the last 65,536 of 200,000 stderr bytes and reaped exit code zero. A 4 KiB in-memory drain averaged 1.04 µs.
+- [Walkthrough](explanations/014-explain-replica.md) and [measurements](explanations/014-perf-replica.md).
+- Next, separate HTTP readiness from liveness and schedule restart delays.

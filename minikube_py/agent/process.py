@@ -3,7 +3,7 @@ import signal
 import time
 
 
-def spawn(command, group=None):
+def spawn(command, group=None, merge_stderr=False):
     """Return the child PID and a pipe carrying its standard output."""
     reader, writer = os.pipe()
     try:
@@ -16,6 +16,8 @@ def spawn(command, group=None):
         try:
             os.close(reader)
             os.dup2(writer, 1)
+            if merge_stderr:
+                os.dup2(writer, 2)
             if group is not None:
                 (group / "cgroup.procs").write_text(str(os.getpid()))
             os.execvp(command[0], command)
