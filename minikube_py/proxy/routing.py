@@ -1,6 +1,7 @@
 from bisect import bisect_left
 from collections import Counter
 from hashlib import blake2b
+from minikube_py.proxy.limits import Buckets
 
 
 def digest(data):
@@ -8,7 +9,8 @@ def digest(data):
 
 
 class Routes:
-    def __init__(self, policy="round"):
+    def __init__(self, policy="round", rate=0):
+        self.buckets = Buckets(rate)
         self.policy = policy
         self.ports = []
         self.active = Counter()

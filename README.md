@@ -108,3 +108,6 @@ report yet. An empty list means the last report contained no slots.
 Append `--policy round` (default), `--policy least` or `--policy sticky`
 to the proxy command. Sticky routing uses the `X-Session` header, with
 round robin when the header is missing.
+
+Use `--rate 100` for 100 requests per second per client IP with a 100-request
+burst. Zero disables the limit. Local clients sharing 127.0.0.1 share a budget.

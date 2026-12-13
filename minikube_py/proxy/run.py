@@ -21,7 +21,7 @@ def ready(path, name):
 
 
 async def serve(args):
-    routes = Routes(args.policy)
+    routes = Routes(args.policy, args.rate)
     async with await listen(routes, args.port) as server:
         print(server.sockets[0].getsockname()[1], flush=True)
         while True:
@@ -33,9 +33,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("service")
     parser.add_argument("--db", default="cluster.db")
+    parser.add_argument("--rate", type=int, default=0, help="requests per second per IP")
     parser.add_argument("--policy", choices=["round", "sticky", "least"], default="round")
     parser.add_argument("--port", type=int, default=8080)
+    args = parser.parse_args()
+    if args.rate < 0:
+        parser.error("negative rate")
     try:
-        asyncio.run(serve(parser.parse_args()))
+        asyncio.run(serve(args))
     except KeyboardInterrupt:
         pass

@@ -20,6 +20,9 @@ async def exchange(client, reply, routes, state):
     hosts = [v for k, v in headers if k == b"host"]
     if len(hosts) != 1 or not hosts[0]:
         raise ValueError("expected one Host")
+    if not routes.buckets.allow(reply.get_extra_info("peername")[0]):
+        reply.write(head(b"HTTP/1.1 429 Too Many Requests", []))
+        return
     port = routes.choose(dict(headers))
     state.port = port
     if port is None:

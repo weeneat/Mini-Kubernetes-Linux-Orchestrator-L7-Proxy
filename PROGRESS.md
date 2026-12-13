@@ -193,3 +193,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_proxy test_framing` passed six tests. The default route handled 900 measured GETs at 967 requests/s with zero failures.
 - [Walkthrough](explanations/024-explain-policies.md) and [measurements](explanations/024-perf-policies.md).
 - Next, bound per-client admission and isolate repeatedly failing backends.
+
+## 025 — Apply a bounded token bucket per client IP
+
+- `python3 -m unittest -v test_cluster test_proxy` passed five tests. At two requests/s the next token arrived at 500 ms. A repeated bucket lookup and admission decision averaged 618 ns.
+- [Walkthrough](explanations/025-explain-rate.md) and [measurements](explanations/025-perf-rate.md).
+- Next, open a circuit after repeated backend failures.

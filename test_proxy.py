@@ -41,3 +41,14 @@ class ProxyTest(unittest.IsolatedAsyncioTestCase):
         after = assignments([8001, 8003])
         self.assertEqual(set(before), {8001, 8002, 8003})
         self.assertTrue(all(a == 8002 or a == b for a, b in zip(before, after)))
+
+    def test_refill(self):
+        from unittest.mock import patch
+        buckets = Routes(rate=2).buckets
+        with patch("minikube_py.proxy.limits.monotonic", return_value=0) as clock:
+            self.assertEqual([buckets.allow("a") for _ in range(3)], [True, True, False])
+            self.assertTrue(buckets.allow("b"))
+            clock.return_value = 0.49
+            self.assertFalse(buckets.allow("a"))
+            clock.return_value = 0.5
+            self.assertTrue(buckets.allow("a"))
