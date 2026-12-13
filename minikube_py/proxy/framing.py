@@ -39,3 +39,31 @@ def parse(raw):
     omit = HOP | tokens
     keep = [(k, v) for k, v in headers if k not in omit]
     return line, keep, length, b"close" in tokens
+
+
+async def copy_body(reader, writer, length):
+    if length == "chunked":
+        while True:
+            line = await reader.readuntil(b"\r\n")
+            if not re.fullmatch(rb"[0-9a-fA-F]{1,16}\r\n", line):
+                raise ValueError("invalid chunk size or unsupported extension")
+            size = int(line, 16)
+            if size:
+                writer.write(line)
+                await copy_body(reader, writer, size)
+            if await reader.readexactly(2) != b"\r\n":
+                raise ValueError("invalid delimiter or unsupported trailers")
+            writer.write(b"\r\n" if size else b"0\r\n\r\n")
+            await writer.drain()
+            if not size:
+                return
+    while length is None or length > 0:
+        if length is None:
+            chunk = await reader.read(16384)
+            if not chunk:
+                return
+        else:
+            chunk = await reader.readexactly(min(16384, length))
+            length -= len(chunk)
+        writer.write(chunk)
+        await writer.drain()

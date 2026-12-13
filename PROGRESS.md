@@ -165,3 +165,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest test_framing` rejected ambiguous framing. Additional checks preserved a seven-byte length and recognized chunked encoding. Parsing a four-field header averaged 9.95 µs.
 - [Walkthrough](explanations/020-explain-headers.md) and [measurements](explanations/020-perf-headers.md).
 - Next, stream fixed and chunked bodies with bounded reads.
+
+## 021 — Stream fixed and chunked HTTP bodies in bounded pieces
+
+- `python3 -m unittest -v test_framing` passed two tests including preservation of trailing bytes and rejection of a short body. A three-byte chunk with simulated drains averaged 36.81 µs.
+- [Walkthrough](explanations/021-explain-bodies.md) and [measurements](explanations/021-perf-bodies.md).
+- Next, integrate request and response framing into the proxy.
