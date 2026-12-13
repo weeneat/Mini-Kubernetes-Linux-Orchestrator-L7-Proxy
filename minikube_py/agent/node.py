@@ -1,6 +1,7 @@
+import asyncio
 import time
 
-from minikube_py.agent.health import Health
+from minikube_py.agent.health import Health, unhealthy
 from minikube_py.agent.replica import Replica
 from minikube_py.isolation.cgroup import create
 
@@ -34,12 +35,13 @@ class Agent:
                 record.crashed()
             elif key not in desired:
                 self.retire(key[0], worker)
-            elif record.check(worker):
-                worker.terminate()
-                record.crashed()
             else:
                 continue
             del self.workers[key]
+        if self.workers:
+            for key in asyncio.run(unhealthy(self.workers, self.health)):
+                self.workers.pop(key).terminate()
+                self.health[key].crashed()
         for key in self.health.keys() - desired:
             del self.health[key]
         for key in sorted(desired - self.workers.keys()):
@@ -56,7 +58,7 @@ class Agent:
                 self.roll_health.crashed()
             elif key not in self.workers or new.spec != services[key[0]]:
                 new.terminate()
-            elif self.roll_health.check(new) or time.monotonic() - new.started > 15:
+            elif asyncio.run(self.roll_health.check(new)) or time.monotonic() - new.started > 15:
                 new.terminate()
                 self.roll_health.crashed()
             elif new.ready:

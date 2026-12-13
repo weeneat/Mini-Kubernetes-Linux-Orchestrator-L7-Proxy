@@ -293,3 +293,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest test_proxy.ProxyTest.test_eligible_least test_proxy.ProxyTest.test_sticky_fallback test_proxy.ProxyTest.test_half_open` passed three cases. Both new tests failed before the change. A three-port least selection and finish took 2.13 µs on average.
 - [Walkthrough](explanations/039-explain-eligibility.md) and [measurements](explanations/039-perf-eligibility.md).
 - Next, bound the effect of slow readiness probes on healthy workers.
+
+## 040 — Bound readiness checks with concurrent deadlines
+
+- `python3 -m unittest -v test_cluster test_health test_drain` passed nine checks. A simulated batch with nine stalls and one ready replica averaged 251.05 ms.
+- [Walkthrough](explanations/040-explain-probes.md) and [measurements](explanations/040-perf-probes.md).
+- Next, wake a sleeping supervisor promptly for child exits.
