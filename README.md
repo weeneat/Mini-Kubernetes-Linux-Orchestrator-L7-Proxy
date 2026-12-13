@@ -1,8 +1,10 @@
 # Mini-Kubernetes on Linux
 
-The goal is to run 3–10 local HTTP workers behind one stable endpoint. A
-supervisor will manage processes, a controller will maintain the desired
-replica count, and an epoll proxy will send traffic to ready workers.
+The goal is to run 3–10 local HTTP workers behind one stable endpoint. The
+current prototype launches two workers, serves HTTP/1.1 GETs through an
+epoll-backed listener and reaps both children on shutdown. The proxy
+currently forwards the request line and supplies its own Host and Connection
+headers. It closes each connection. Desired-state control is planned.
 
 ## Try the worker
 
@@ -17,6 +19,14 @@ python3 -m minikube_py.demo_svc.worker
 In another terminal, replace `PORT` with that number and run
 `curl http://127.0.0.1:PORT/`. The response is the worker's process ID.
 Stop the worker with Ctrl+C. This single-threaded demo is for local tests.
+
+## Run the two-worker demonstration
+
+Run `python3 -m minikube_py.bench` on Linux. It prints the selector and
+two PID-to-port mappings, then checks alternating responses through one
+proxy port while a slow client leaves its headers unfinished. Each row
+reports the count and elapsed nanoseconds. Skip the 20-request warm-up.
+The command stops its children on exit.
 
 ## Verify and measure
 

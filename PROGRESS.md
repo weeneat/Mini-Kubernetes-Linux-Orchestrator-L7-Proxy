@@ -2,6 +2,10 @@
 
 ## Résumé evidence
 
+- Built an epoll-backed Python proxy and verified round-robin routing across
+  two workers at 1,038 requests/s with zero errors in 900 timed local GETs
+  while a separate client held an incomplete request ([007](explanations/007-perf-two-workers.md)).
+
 - Built a Python HTTP worker and Linux loopback benchmark that verified
   4,500 timed responses at 3,044 requests/s with zero status or PID errors
   using one serial client and a fresh TCP connection per request ([003](explanations/003-perf-worker.md)).
@@ -65,3 +69,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_proxy` passed in 0.010 s. With no ready backend the listener returned 503. The in-memory path averaged 16.33 µs including event-loop dispatch.
 - [Walkthrough](explanations/006-explain-relay.md) and [measurements](explanations/006-perf-relay.md).
 - Next, check two real worker PIDs behind one port with a stalled client.
+
+## 007 — Reach two workers through one listener
+
+- `python3 -m minikube_py.bench` verified 920 alternating PID responses on EpollSelector while a partial request stayed open. The timed 900 reached 1,038 requests/s with zero errors. ExitStack stopped and reaped both workers.
+- [Walkthrough](explanations/007-explain-two-workers.md) and [measurements](explanations/007-perf-two-workers.md).
+- Next, validate the delegated cgroup path and limits before launching isolated workers.
