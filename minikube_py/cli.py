@@ -10,6 +10,7 @@ from minikube_py.controlplane.spec import validate
 def connect(path):
     db = sqlite3.connect(path)
     db.execute("CREATE TABLE IF NOT EXISTS services(name TEXT PRIMARY KEY, spec TEXT NOT NULL)")
+    db.execute("CREATE TABLE IF NOT EXISTS inventory(id INTEGER PRIMARY KEY, updated REAL, data TEXT)")
     return db
 
 def specs(db):
@@ -27,6 +28,12 @@ def update(db, args):
         db.execute("INSERT OR REPLACE INTO services VALUES (?,?)", (spec["name"], json.dumps(spec)))
 
 
+def status(db):
+    row = db.execute("SELECT updated,data FROM inventory WHERE id=1").fetchone()
+    return dict(desired=specs(db), updated=row[0] if row else None,
+                inventory=json.loads(row[1]) if row else None)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", default="cluster.db")
@@ -41,7 +48,7 @@ def main():
         try:
             if args.action != "status":
                 update(db, args)
-            print(json.dumps(specs(db), indent=2, sort_keys=True))
+            print(json.dumps(status(db), indent=2, sort_keys=True))
         except (ValueError, KeyError, OSError) as error:
             parser.error(str(error))
 

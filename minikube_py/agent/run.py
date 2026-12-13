@@ -29,7 +29,6 @@ def main():
     args = parser.parse_args()
     with open(args.db + ".lock", "a") as lock, closing(connect(args.db)) as db:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        db.execute("CREATE TABLE IF NOT EXISTS inventory(id INTEGER PRIMARY KEY, updated REAL, data TEXT)")
         delegation = delegated_root() if args.cgroups else None
         stopped = []
         for sig in (signal.SIGTERM, signal.SIGINT):

@@ -97,3 +97,8 @@ run `curl -i http://127.0.0.1:8080/`. Repeat after changing the replica count.
 The listener stays bound. It returns 503 when no worker is ready or the
 inventory is at least three seconds old. Allow time for the agent and proxy
 to refresh. Stop the proxy with Ctrl+C.
+
+Run `python3 -m unittest -v` for the suite. The scale test uses a temporary
+database and ephemeral ports. CLI output includes `desired`, the most recent
+`inventory` and its Unix timestamp `updated`. A null inventory means no
+report yet. An empty list means the last report contained no slots.

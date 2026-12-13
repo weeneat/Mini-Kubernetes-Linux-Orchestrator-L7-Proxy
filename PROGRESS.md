@@ -153,3 +153,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - The CLI, agent and proxy commands in README passed 36 loopback checks on port 41121 across scales 3, 1 and 0. The proxy returned three distinct PIDs, one retained PID, then 503. Reading a three-port snapshot averaged 151 µs.
 - [Walkthrough](explanations/018-explain-discovery.md) and [measurements](explanations/018-perf-discovery.md).
 - Next, expose live slot status in the CLI and retain a repeatable integration check.
+
+## 019 — Compare desired and observed state through the CLI
+
+- `python3 -m unittest -v test_cluster test_worker test_process test_proxy test_health test_spec test_scheduler` passed 10 tests in 3.951 s. Three-slot in-memory status averaged 9.28 µs.
+- [Walkthrough](explanations/019-explain-status.md) and [measurements](explanations/019-perf-status.md).
+- Next, parse and validate HTTP/1.1 message boundaries.
