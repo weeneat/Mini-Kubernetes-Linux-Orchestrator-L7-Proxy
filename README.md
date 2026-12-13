@@ -50,3 +50,13 @@ In a systemd user session run
 This prepares a dedicated service, reads back limits for an empty worker
 group and removes it. It needs cgroups v2 with CPU, memory, swap and PID
 controls. Run these checks as an ordinary user.
+
+To exercise memory enforcement, run the following in a new delegated service.
+
+```sh
+systemd-run --user --wait --pipe --collect --property=Delegate=yes --same-dir --property=OOMPolicy=continue python3 -m minikube_py.isolation.check
+```
+
+It deliberately triggers ten isolated OOM kills, one at a time, in fresh
+64 MiB groups. Each child joins its group before exec. The check fails if
+the kernel counter or the surviving sibling's PID differs from expectation.

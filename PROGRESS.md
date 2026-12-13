@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Verified cgroup memory isolation across 10 attempts to allocate 500 MiB under a 64 MiB limit. Each triggered one OOM kill while the same sibling answered all 10 probes ([009](explanations/009-perf-oom.md)).
+
 - Configured and verified cgroup v2 CPU, memory, swap and task limits in 200 delegated worker group cycles ([008](explanations/008-perf-cgroup.md)).
 
 - Built an epoll-backed Python proxy and verified round-robin routing across
@@ -83,3 +85,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - The delegated systemd run in the report passed 200 create, read-back and delete cycles. The 180 measured cycles averaged 566 µs. The sandbox rejected preparation with missing controllers.
 - [Walkthrough](explanations/008-explain-cgroup.md) and [measurements](explanations/008-perf-cgroup.md).
 - Next, attach a child before exec and verify memory isolation with a live sibling.
+
+## 009 — Test memory enforcement with a sibling worker
+
+- The delegated command in the report passed 10 of 10 trials. Each confirmed one kernel OOM kill and a successful GET from the original sibling PID. Mean launch-to-reap time after warm-up was 87.60 ms.
+- [Walkthrough](explanations/009-explain-oom.md) and [measurements](explanations/009-perf-oom.md).
+- Next, test the rootless namespace setup independently.
