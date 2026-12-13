@@ -2,6 +2,8 @@
 
 ## Résumé evidence
 
+- Implemented a 100-virtual-node-per-worker consistent hash ring. Removing one of three ports preserved all 6,203 session mappings assigned to the surviving ports in a 10,000-key check ([023](explanations/023-perf-routing.md)).
+
 - Implemented bounded HTTP framing and verified fixed-length POST to chunked response forwarding. Measured 993 GETs/s over 900 local requests with zero errors ([022](explanations/022-perf-framed-relay.md)).
 
 - Connected live SQLite inventory to an asynchronous proxy and verified one listener across 3→1→0 replica changes in 36 loopback checks ([018](explanations/018-perf-discovery.md)).
@@ -179,3 +181,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_proxy test_framing` passed five cases, including a POST with a chunked reply. The GET benchmark reached 992.58 requests/s with zero errors.
 - [Walkthrough](explanations/022-explain-framed-relay.md) and [measurements](explanations/022-perf-framed-relay.md).
 - Next, track the active load per backend and select a routing policy.
+
+## 023 — Select workers by load or a consistent hash ring
+
+- The Python routing check in the report moved only the 3,797 of 10,000 keys on the removed port. Least-connections chose the idle worker. One sticky selection plus release averaged 2.65 µs.
+- [Walkthrough](explanations/023-explain-routing.md) and [measurements](explanations/023-perf-routing.md).
+- Next, use the new policies in the live listener.
