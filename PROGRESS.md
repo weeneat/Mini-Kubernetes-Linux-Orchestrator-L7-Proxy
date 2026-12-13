@@ -233,3 +233,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - `python3 -m unittest -v test_cluster test_proxy test_drain` passed ten tests in 4.779 s. All three replacement PIDs served traffic, with zero errors in 1,288 GETs.
 - [Walkthrough](explanations/030-explain-rollout.md) and [measurements](explanations/030-perf-rollout.md).
 - Next, persist one controller vote per term before testing loopback elections.
+
+## 031 — Persist one vote per controller and election term
+
+- `python3 -m unittest test_votes` passed. A file-backed reopen rejected a second choice. A repeated in-memory vote averaged 6.72 µs.
+- [Walkthrough](explanations/031-explain-votes.md) and [measurements](explanations/031-perf-votes.md).
+- Next, derive a placement decision only from a majority in the current term.
