@@ -7,6 +7,7 @@ from contextlib import closing
 
 from minikube_py.agent.node import Agent
 from minikube_py.cli import connect, specs
+from minikube_py.controlplane.decision import initialize, read
 from minikube_py.controlplane.scheduler import place
 from minikube_py.isolation.cgroup import delegated_root
 
@@ -26,9 +27,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--db", default="cluster.db")
     parser.add_argument("--cgroups", action="store_true")
+    parser.add_argument("--controlled", action="store_true")
     args = parser.parse_args()
     with open(args.db + ".lock", "a") as lock, closing(connect(args.db)) as db:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        initialize(db)
+        accepted = ({}, {})
         delegation = delegated_root() if args.cgroups else None
         stopped = []
         for sig in (signal.SIGTERM, signal.SIGINT):
@@ -36,8 +40,12 @@ def main():
         with closing(Agent(delegation)) as agent:
             try:
                 while not stopped:
-                    services = specs(db)
-                    plan = place(services, [(100, 256)] * 10)
+                    if args.controlled:
+                        accepted = read(db) or accepted
+                        services, plan = accepted
+                    else:
+                        services = specs(db)
+                        plan = place(services, [(100, 256)] * 10)
                     rows = db.execute("SELECT name,seen,ports FROM traffic")
                     agent.drain({n: (seen, json.loads(ports)) for n, seen, ports in rows})
                     agent.reconcile(services, plan)

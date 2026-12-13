@@ -31,7 +31,12 @@ def update(db, args):
 
 def status(db):
     row = db.execute("SELECT updated,data FROM inventory WHERE id=1").fetchone()
-    return dict(desired=specs(db), updated=row[0] if row else None,
+    decision = None
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='decision'").fetchone():
+        last = db.execute("SELECT term,leader,pid FROM decision WHERE id=1").fetchone()
+        if last:
+            decision = dict(zip(("term", "leader", "pid"), last))
+    return dict(desired=specs(db), last_decision=decision, updated=row[0] if row else None,
                 inventory=json.loads(row[1]) if row else None)
 
 

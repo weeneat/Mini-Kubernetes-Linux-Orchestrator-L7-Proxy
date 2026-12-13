@@ -125,3 +125,20 @@ extra replica and bounds the wait for acknowledgement at nine seconds.
 Run `python3 -m unittest -v test_cluster.ClusterTest.test_rollout` for a
 self-contained rollout under load. It prints successes, errors, summed
 client nanoseconds and elapsed times for complete batches of 100 requests.
+
+## Elect a local controller
+
+Use the same working directory and database in all terminals. Apply the
+demo, start one agent with `python3 -m minikube_py.agent.run --controlled`
+and run the following three commands in separate terminals.
+
+```sh
+python3 -m minikube_py.controlplane.controller cluster.db 0 19001 19002 19003
+python3 -m minikube_py.controlplane.controller cluster.db 1 19001 19002 19003
+python3 -m minikube_py.controlplane.controller cluster.db 2 19001 19002 19003
+```
+
+All controllers use the same ordered UDP port list on loopback. The first
+two votes can form a majority. CLI status shows the last decision, which
+can outlive the leader. The agent retains its last accepted plan across
+elections. Start the proxy as above. This is a single-host system.

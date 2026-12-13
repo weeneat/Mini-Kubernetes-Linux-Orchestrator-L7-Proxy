@@ -253,3 +253,9 @@ were empty and `git verify-commit 77c760d 0936230` passed.
 - The three-process command in the report passed ten leader replacements. Nine timed elections averaged 426 ms from SIGKILL to observing a newer decision.
 - [Walkthrough](explanations/033-explain-elections.md) and [measurements](explanations/033-perf-elections.md).
 - Next, consume only valid decisions in controlled agent mode.
+
+## 034 — Keep the accepted placement during controller elections
+
+- `python3 -m unittest test_votes` passed both election and decision checks. A valid three-slot read averaged 28.61 µs.
+- [Walkthrough](explanations/034-explain-controlled.md) and [measurements](explanations/034-perf-controlled.md).
+- Next, kill a live leader under traffic and scale through the successor.
